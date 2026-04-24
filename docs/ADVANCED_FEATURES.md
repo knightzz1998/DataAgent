@@ -188,6 +188,80 @@ spring:
 }
 ```
 
+#### 3. savePredictionResultToolCallback
+
+将预测结果按主键写回数据库。
+
+> 约束：
+> - 仅支持当前智能体激活数据源
+> - 仅支持同表回写
+> - 仅支持按主键更新单个字段
+> - 不支持跨表、插入、upsert、任意 SQL
+
+```json
+{
+  "name": "savePredictionResultToolCallback",
+  "description": "将预测结果按主键写回数据库。仅支持当前智能体激活数据源中的同表、单字段更新，不支持跨表、upsert 或任意 SQL。",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "predictionWritebackToolRequest": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "type": "string",
+            "description": "智能体ID，仅允许写入该智能体当前激活的数据源"
+          },
+          "tableName": {
+            "type": "string",
+            "description": "目标表名，仅支持当前分析来源的同一张表"
+          },
+          "targetColumn": {
+            "type": "string",
+            "description": "待更新字段名，仅支持单个结果字段"
+          },
+          "matchColumns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "用于定位原表记录的匹配列，必须完整包含目标表主键"
+          },
+          "rows": {
+            "type": "array",
+            "description": "逐行回写数据列表，每行包含 match_values 和 target_value"
+          }
+        },
+        "required": ["agentId", "tableName", "targetColumn", "matchColumns", "rows"]
+      }
+    },
+    "required": ["predictionWritebackToolRequest"],
+    "additionalProperties": false
+  }
+}
+```
+
+**使用示例**:
+
+```json
+{
+  "predictionWritebackToolRequest": {
+    "agentId": "1001",
+    "tableName": "sales_forecast",
+    "targetColumn": "predict_result",
+    "matchColumns": ["id"],
+    "rows": [
+      {
+        "match_values": {
+          "id": 1
+        },
+        "target_value": "高潜"
+      }
+    ]
+  }
+}
+```
+
 ### 本地调试
 
 使用 MCP Inspector 进行本地调试：

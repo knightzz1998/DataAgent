@@ -24,6 +24,7 @@ import com.alibaba.cloud.ai.dataagent.dto.writeback.PredictionWritebackPlan;
 import com.alibaba.cloud.ai.dataagent.dto.writeback.PredictionWritebackResult;
 import com.alibaba.cloud.ai.dataagent.entity.AgentDatasource;
 import com.alibaba.cloud.ai.dataagent.service.datasource.AgentDatasourceService;
+import com.alibaba.cloud.ai.dataagent.service.schema.SchemaService;
 import com.alibaba.cloud.ai.dataagent.util.DatabaseUtil;
 import com.alibaba.cloud.ai.dataagent.util.JsonUtil;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -41,6 +42,7 @@ import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.ai.document.Document;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
@@ -58,6 +60,8 @@ public class PredictionWritebackService {
 
 	private final AgentDatasourceService agentDatasourceService;
 
+	private final SchemaService schemaService;
+
 	private final DatabaseUtil databaseUtil;
 
 	private final DBConnectionPoolFactory connectionPoolFactory;
@@ -66,29 +70,63 @@ public class PredictionWritebackService {
 
 	/**
 	 * 判断当前问题是否存在回写诉求。
-	 * @param query 用户问题
+	 * @param queries 用户问题文本列表
 	 * @return 是否包含回写意图
 	 */
-	public boolean hasWritebackIntent(String query) {
-		if (StringUtils.isBlank(query)) {
+	public boolean hasWritebackIntent(String... queries) {
+		if (queries == null || queries.length == 0) {
 			return false;
 		}
-		String normalizedQuery = query.replace(" ", "");
-		boolean hasWriteAction = normalizedQuery.contains("写回") || normalizedQuery.contains("回写")
-				|| normalizedQuery.contains("回填") || normalizedQuery.contains("写入") || normalizedQuery.contains("更新");
-		boolean hasStorageTarget = normalizedQuery.contains("数据库") || normalizedQuery.contains("表")
-				|| normalizedQuery.contains("字段") || normalizedQuery.contains("列");
-		return hasWriteAction && hasStorageTarget;
+		for (String query : queries) {
+			if (StringUtils.isBlank(query)) {
+				continue;
+			}
+			String normalizedQuery = query.replace(" ", "");
+			boolean hasWriteAction = normalizedQuery.contains("写回") || normalizedQuery.contains("回写")
+					|| normalizedQuery.contains("回填") || normalizedQuery.contains("写入")
+					|| normalizedQuery.contains("更新");
+			boolean hasStorageTarget = normalizedQuery.contains("数据库") || normalizedQuery.contains("表")
+					|| normalizedQuery.contains("字段") || normalizedQuery.contains("列");
+			if (hasWriteAction && hasStorageTarget) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
-	 * 构建 Python 回写提示补充说明。
+	 * 构建 Planner 阶段的回写补充要求。
+	 * @param originalQuery 用户原始问题
+	 * @param schemaDTO 当前可用表结构
+	 * @return Planner 补充要求
+	 */
+	public String buildPlannerPromptSupplement(String originalQuery, SchemaDTO schemaDTO) {
+		return """
+				\n【数据库回写规划补充要求】\n
+				用户原始诉求：%s\n
+				本次数据库回写仅支持：同表、按主键、更新单个结果字段。\n
+				你制定执行计划时必须满足以下要求：\n
+				1. 只允许规划写回当前分析来源的同一张表，禁止跨表写回、禁止 upsert、禁止插入新记录。\n
+				2. 在生成预测结果前，相关 SQL 步骤必须保留目标表完整主键列，确保 Python 阶段能够逐行定位原表记录。\n
+				3. Python 步骤必须基于输入数据输出结构化 `writeback_plan`，并明确目标表、目标字段、主键列及逐行回写值。\n
+				4. 如果当前数据无法完整定位到原表主键，必须放弃回写，并在 `writeback_plan.error_message` 中给出原因。\n
+				5. 最终计划仍需保留报告输出步骤，但不要把数据库写回替代为自由 SQL 更新。\n
+				当前可回写表及主键信息如下：\n
+				%s\n
+				""".formatted(StringUtils.defaultIfBlank(originalQuery, "未提供原始问题"), buildTableSummary(schemaDTO));
+	}
+
+	/**
+	 * 构建 Python 阶段的回写补充要求。
+	 * @param originalQuery 用户原始问题
 	 * @param schemaDTO 当前可用表结构
 	 * @return 提示补充说明
 	 */
-	public String buildWritebackPromptSupplement(SchemaDTO schemaDTO) {
+	public String buildWritebackPromptSupplement(String originalQuery, SchemaDTO schemaDTO) {
 		return """
 				\n【数据库回写补充要求】\n
+				用户原始诉求：%s\n
+				本次仅支持：同表、按主键、更新单个结果字段。\n
 				用户明确要求将预测结果写回数据库时，你最终输出的 JSON 顶层必须包含 `writeback_plan` 字段。\n
 				`writeback_plan` 必须使用如下结构：\n
 				{\n
@@ -105,13 +143,14 @@ public class PredictionWritebackService {
 				}\n
 				约束如下：\n
 				1. `table_name` 必须来自当前 Schema。\n
-				2. `target_column` 必须是目标表中已存在字段。\n
-				3. `match_columns` 必须优先使用主键列，且每一行都要给出完整 `match_values`。\n
-				4. 如果无法从当前数据中安全定位到原表记录，必须返回 `error_message`，不要伪造回写计划。\n
-				5. 普通分析结果仍然保留在原有 JSON 字段中，不要只返回 `writeback_plan`。\n
+				2. `target_column` 必须是目标表中已存在字段，并且只能填写一个字段。\n
+				3. `match_columns` 必须完整包含目标表主键，且每一行都要给出完整 `match_values`。\n
+				4. `rows` 中的每一条数据都必须来自当前输入数据推导出的原表记录，禁止猜测主键值。\n
+				5. 如果无法从当前数据中安全定位到原表记录，必须返回 `error_message`，不要伪造回写计划。\n
+				6. 普通分析结果仍然保留在原有 JSON 字段中，不要只返回 `writeback_plan`。\n
 				当前可回写表及主键信息如下：\n
 				%s\n
-				""".formatted(buildTableSummary(schemaDTO));
+				""".formatted(StringUtils.defaultIfBlank(originalQuery, "未提供原始问题"), buildTableSummary(schemaDTO));
 	}
 
 	/**
@@ -132,8 +171,9 @@ public class PredictionWritebackService {
 		}
 		try {
 			PredictionWritebackPlan writebackPlan = parseWritebackPlan(pythonOutput);
-			validateWritebackPlan(schemaDTO, writebackPlan);
-			return executeWriteback(agentId, schemaDTO, writebackPlan);
+			SchemaDTO availableSchema = ensureSchema(agentId, schemaDTO);
+			validateWritebackPlan(availableSchema, writebackPlan);
+			return executeWriteback(agentId, availableSchema, writebackPlan);
 		}
 		catch (IllegalArgumentException e) {
 			log.error("预测结果回写校验失败，智能体ID={}，原因={}", agentId, e.getMessage());
@@ -141,6 +181,31 @@ public class PredictionWritebackService {
 		}
 		catch (Exception e) {
 			log.error("预测结果回写执行失败，智能体ID={}", agentId, e);
+			return PredictionWritebackResult.failure("预测结果回写失败：" + e.getMessage());
+		}
+	}
+
+	/**
+	 * 直接执行结构化回写计划，供 MCP 工具等外部调用。
+	 * @param agentId 智能体ID
+	 * @param writebackPlan 回写计划
+	 * @return 回写结果
+	 */
+	public PredictionWritebackResult executeWritebackPlan(Long agentId, PredictionWritebackPlan writebackPlan) {
+		if (agentId == null) {
+			return PredictionWritebackResult.failure("当前智能体ID不能为空");
+		}
+		try {
+			SchemaDTO schemaDTO = ensureSchema(agentId, null);
+			validateWritebackPlan(schemaDTO, writebackPlan);
+			return executeWriteback(agentId, schemaDTO, writebackPlan);
+		}
+		catch (IllegalArgumentException e) {
+			log.error("MCP预测结果回写校验失败，智能体ID={}，原因={}", agentId, e.getMessage());
+			return PredictionWritebackResult.failure(e.getMessage());
+		}
+		catch (Exception e) {
+			log.error("MCP预测结果回写执行失败，智能体ID={}", agentId, e);
 			return PredictionWritebackResult.failure("预测结果回写失败：" + e.getMessage());
 		}
 	}
@@ -162,6 +227,53 @@ public class PredictionWritebackService {
 			throw new IllegalArgumentException("已识别到数据库回写诉求，但 Python 未返回 writeback_plan");
 		}
 		return OBJECT_MAPPER.treeToValue(planNode, PredictionWritebackPlan.class);
+	}
+
+	/**
+	 * 确保当前回写拥有可用表结构。
+	 * @param agentId 智能体ID
+	 * @param schemaDTO 当前流程中的表结构
+	 * @return 可用表结构
+	 */
+	private SchemaDTO ensureSchema(Long agentId, SchemaDTO schemaDTO) {
+		if (schemaDTO != null && !CollectionUtils.isEmpty(schemaDTO.getTable())) {
+			return schemaDTO;
+		}
+		return loadActiveDatasourceSchema(agentId);
+	}
+
+	/**
+	 * 按智能体当前激活数据源加载可回写表结构。
+	 * @param agentId 智能体ID
+	 * @return Schema 结构
+	 */
+	private SchemaDTO loadActiveDatasourceSchema(Long agentId) {
+		// 步骤1：获取当前智能体激活数据源及其选中的表。
+		AgentDatasource activeDatasource = agentDatasourceService.getCurrentAgentDatasource(agentId);
+		Integer datasourceId = activeDatasource.getDatasourceId();
+		List<String> tables = activeDatasource.getSelectTables();
+		if (datasourceId == null) {
+			throw new IllegalArgumentException("当前智能体缺少激活数据源配置");
+		}
+		if (CollectionUtils.isEmpty(tables)) {
+			throw new IllegalArgumentException("当前智能体未配置可回写数据表，请先选择并初始化数据表");
+		}
+
+		// 步骤2：从向量存储中读取表与列文档，恢复当前智能体可用 Schema。
+		List<Document> tableDocuments = schemaService.getTableDocuments(datasourceId, tables);
+		List<Document> columnDocuments = schemaService.getColumnDocumentsByTableName(datasourceId, tables);
+		if (CollectionUtils.isEmpty(tableDocuments) || CollectionUtils.isEmpty(columnDocuments)) {
+			throw new IllegalArgumentException("当前智能体尚未初始化表结构，请先执行数据源初始化");
+		}
+
+		// 步骤3：组装 SchemaDTO，供后续回写校验复用。
+		SchemaDTO schemaDTO = new SchemaDTO();
+		schemaService.extractDatabaseName(schemaDTO, databaseUtil.getAgentDbConfig(agentId));
+		schemaService.buildSchemaFromDocuments(String.valueOf(agentId), columnDocuments, tableDocuments, schemaDTO);
+		if (CollectionUtils.isEmpty(schemaDTO.getTable())) {
+			throw new IllegalArgumentException("当前智能体缺少可用表结构，无法执行回写");
+		}
+		return schemaDTO;
 	}
 
 	/**

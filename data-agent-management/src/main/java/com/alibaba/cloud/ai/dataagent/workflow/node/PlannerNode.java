@@ -25,6 +25,7 @@ import com.alibaba.cloud.ai.graph.streaming.StreamingOutput;
 import com.alibaba.cloud.ai.dataagent.prompt.PromptConstant;
 import com.alibaba.cloud.ai.dataagent.prompt.PromptHelper;
 import com.alibaba.cloud.ai.dataagent.service.llm.LlmService;
+import com.alibaba.cloud.ai.dataagent.service.writeback.PredictionWritebackService;
 import com.alibaba.cloud.ai.dataagent.util.ChatResponseUtil;
 import com.alibaba.cloud.ai.dataagent.util.FluxUtil;
 import com.alibaba.cloud.ai.dataagent.util.StateUtil;
@@ -48,6 +49,8 @@ import static com.alibaba.cloud.ai.dataagent.constant.Constant.*;
 public class PlannerNode implements NodeAction {
 
 	private final LlmService llmService;
+
+	private final PredictionWritebackService predictionWritebackService;
 
 	@Override
 	public Map<String, Object> apply(OverAllState state) throws Exception {
@@ -88,6 +91,10 @@ public class PlannerNode implements NodeAction {
 
 		// 构建用户提示
 		String userPrompt = buildUserPrompt(canonicalQuery, validationError, state);
+		String originalInput = StateUtil.getStringValue(state, INPUT_KEY, canonicalQuery);
+		if (predictionWritebackService.hasWritebackIntent(originalInput, canonicalQuery)) {
+			userPrompt += predictionWritebackService.buildPlannerPromptSupplement(originalInput, schemaDTO);
+		}
 		String evidence = StateUtil.getStringValue(state, EVIDENCE);
 
 		// 构建模板参数

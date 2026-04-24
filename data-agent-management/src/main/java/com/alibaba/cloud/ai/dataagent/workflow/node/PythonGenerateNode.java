@@ -83,6 +83,7 @@ public class PythonGenerateNode implements NodeAction {
 		int triesCount = StateUtil.getObjectValue(state, PYTHON_TRIES_COUNT, Integer.class, 0);
 
 		String userPrompt = StateUtil.getCanonicalQuery(state);
+		String originalInput = StateUtil.getStringValue(state, INPUT_KEY, userPrompt);
 		if (!codeRunSuccess) {
 			// Last generated Python code failed to run, inform AI model of this
 			// information
@@ -102,8 +103,8 @@ public class PythonGenerateNode implements NodeAction {
 		}
 
 		// 步骤1：识别是否存在数据库回写诉求，并补充更明确的生成约束。
-		if (predictionWritebackService.hasWritebackIntent(userPrompt)) {
-			userPrompt += predictionWritebackService.buildWritebackPromptSupplement(schemaDTO);
+		if (predictionWritebackService.hasWritebackIntent(originalInput, userPrompt)) {
+			userPrompt += predictionWritebackService.buildWritebackPromptSupplement(originalInput, schemaDTO);
 		}
 
 		ExecutionStep executionStep = PlanProcessUtil.getCurrentExecutionStep(state);

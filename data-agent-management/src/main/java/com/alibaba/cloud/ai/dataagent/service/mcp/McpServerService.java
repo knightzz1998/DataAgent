@@ -15,15 +15,20 @@
  */
 package com.alibaba.cloud.ai.dataagent.service.mcp;
 
+import com.alibaba.cloud.ai.dataagent.dto.writeback.PredictionWritebackPlan;
+import com.alibaba.cloud.ai.dataagent.dto.writeback.PredictionWritebackResult;
 import com.alibaba.cloud.ai.dataagent.entity.Agent;
 import com.alibaba.cloud.ai.dataagent.mapper.AgentMapper;
 import com.alibaba.cloud.ai.dataagent.service.graph.GraphService;
+import com.alibaba.cloud.ai.dataagent.service.writeback.PredictionWritebackService;
 import com.alibaba.cloud.ai.graph.exception.GraphRunnerException;
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import lombok.AllArgsConstructor;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 
@@ -35,6 +40,8 @@ public class McpServerService {
 	private final AgentMapper agentMapper;
 
 	private GraphService graphService;
+
+	private final PredictionWritebackService predictionWritebackService;
 
 	public record AgentListRequest(
 			@JsonPropertyDescription("按状态过滤，例如 '状态：draft-待发布，published-已发布，offline-已下线") String status,
@@ -57,6 +64,51 @@ public class McpServerService {
 		Assert.hasText(nl2SqlRequest.agentId(), "AgentId cannot be empty");
 		Assert.hasText(nl2SqlRequest.naturalQuery(), "Natural query cannot be empty");
 		return graphService.nl2sql(nl2SqlRequest.naturalQuery(), nl2SqlRequest.agentId());
+	}
+
+	public record PredictionWritebackToolRequest(
+			@JsonPropertyDescription("智能体ID，仅允许写入该智能体当前激活的数据源") String agentId,
+			@JsonPropertyDescription("目标表名，仅支持当前分析来源的同一张表") String tableName,
+			@JsonPropertyDescription("待更新字段名，仅支持单个结果字段") String targetColumn,
+			@JsonPropertyDescription("用于定位原表记录的匹配列，必须完整包含目标表主键") List<String> matchColumns,
+			@JsonPropertyDescription("逐行回写数据列表，每行需包含 match_values 和 target_value") List<PredictionWritebackPlan.Row> rows) {
+	}
+
+	@Tool(description = "将预测结果按主键写回数据库。仅支持当前智能体激活数据源中的同表、单字段更新，不支持跨表、upsert 或任意 SQL。")
+	public PredictionWritebackResult savePredictionResultToolCallback(
+			PredictionWritebackToolRequest predictionWritebackToolRequest) {
+		if (predictionWritebackToolRequest == null) {
+			return PredictionWritebackResult.failure("回写请求不能为空");
+		}
+		if (!StringUtils.hasText(predictionWritebackToolRequest.agentId())) {
+			return PredictionWritebackResult.failure("智能体ID不能为空");
+		}
+		if (!StringUtils.hasText(predictionWritebackToolRequest.tableName())) {
+			return PredictionWritebackResult.failure("目标表名不能为空");
+		}
+		if (!StringUtils.hasText(predictionWritebackToolRequest.targetColumn())) {
+			return PredictionWritebackResult.failure("目标字段不能为空");
+		}
+		if (CollectionUtils.isEmpty(predictionWritebackToolRequest.matchColumns())) {
+			return PredictionWritebackResult.failure("匹配列不能为空");
+		}
+		if (CollectionUtils.isEmpty(predictionWritebackToolRequest.rows())) {
+			return PredictionWritebackResult.failure("回写数据不能为空");
+		}
+		Long agentId;
+		try {
+			agentId = Long.valueOf(predictionWritebackToolRequest.agentId());
+		}
+		catch (NumberFormatException e) {
+			return PredictionWritebackResult.failure("智能体ID格式非法");
+		}
+
+		PredictionWritebackPlan writebackPlan = new PredictionWritebackPlan();
+		writebackPlan.setTableName(predictionWritebackToolRequest.tableName());
+		writebackPlan.setTargetColumn(predictionWritebackToolRequest.targetColumn());
+		writebackPlan.setMatchColumns(predictionWritebackToolRequest.matchColumns());
+		writebackPlan.setRows(predictionWritebackToolRequest.rows());
+		return predictionWritebackService.executeWritebackPlan(agentId, writebackPlan);
 	}
 
 }

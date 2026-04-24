@@ -130,7 +130,10 @@ public class PythonExecuteNode implements NodeAction {
 
 			// 步骤2：如果用户明确要求写回数据库，则在 Python 成功后立即尝试执行受控回写。
 			String agentIdValue = StateUtil.getStringValue(state, AGENT_ID);
-			String userQuery = StateUtil.getCanonicalQuery(state);
+			String userQuery = StateUtil.getStringValue(state, INPUT_KEY, "");
+			if (StringUtils.isBlank(userQuery)) {
+				userQuery = StateUtil.getCanonicalQuery(state);
+			}
 			SchemaDTO schemaDTO = StateUtil.getObjectValue(state, TABLE_RELATION_OUTPUT, SchemaDTO.class);
 			Long agentId = null;
 			if (StringUtils.isNotBlank(agentIdValue)) {
