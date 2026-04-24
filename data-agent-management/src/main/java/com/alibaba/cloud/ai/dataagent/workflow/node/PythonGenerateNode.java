@@ -25,6 +25,7 @@ import com.alibaba.cloud.ai.graph.streaming.StreamingOutput;
 import com.alibaba.cloud.ai.dataagent.dto.planner.ExecutionStep;
 import com.alibaba.cloud.ai.dataagent.prompt.PromptConstant;
 import com.alibaba.cloud.ai.dataagent.service.llm.LlmService;
+import com.alibaba.cloud.ai.dataagent.service.writeback.PredictionWritebackService;
 import com.alibaba.cloud.ai.dataagent.util.ChatResponseUtil;
 import com.alibaba.cloud.ai.dataagent.util.FluxUtil;
 import com.alibaba.cloud.ai.dataagent.util.MarkdownParserUtil;
@@ -61,9 +62,13 @@ public class PythonGenerateNode implements NodeAction {
 
 	private final LlmService llmService;
 
-	public PythonGenerateNode(CodeExecutorProperties codeExecutorProperties, LlmService llmService) {
+	private final PredictionWritebackService predictionWritebackService;
+
+	public PythonGenerateNode(CodeExecutorProperties codeExecutorProperties, LlmService llmService,
+			PredictionWritebackService predictionWritebackService) {
 		this.codeExecutorProperties = codeExecutorProperties;
 		this.llmService = llmService;
+		this.predictionWritebackService = predictionWritebackService;
 		this.objectMapper = new ObjectMapper().setSerializationInclusion(JsonInclude.Include.NON_NULL);
 	}
 
@@ -94,6 +99,11 @@ public class PythonGenerateNode implements NodeAction {
 					%s
 					```
 					""", lastCode, lastError);
+		}
+
+		// 步骤1：识别是否存在数据库回写诉求，并补充更明确的生成约束。
+		if (predictionWritebackService.hasWritebackIntent(userPrompt)) {
+			userPrompt += predictionWritebackService.buildWritebackPromptSupplement(schemaDTO);
 		}
 
 		ExecutionStep executionStep = PlanProcessUtil.getCurrentExecutionStep(state);

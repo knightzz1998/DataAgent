@@ -15,9 +15,12 @@
  */
 package com.alibaba.cloud.ai.dataagent.workflow.node;
 
+import com.alibaba.cloud.ai.dataagent.dto.schema.SchemaDTO;
+import com.alibaba.cloud.ai.dataagent.dto.writeback.PredictionWritebackResult;
 import com.alibaba.cloud.ai.dataagent.enums.TextType;
-import com.alibaba.cloud.ai.dataagent.util.JsonParseUtil;
 import com.alibaba.cloud.ai.dataagent.properties.CodeExecutorProperties;
+import com.alibaba.cloud.ai.dataagent.service.writeback.PredictionWritebackService;
+import com.alibaba.cloud.ai.dataagent.util.JsonParseUtil;
 import com.alibaba.cloud.ai.graph.GraphResponse;
 import com.alibaba.cloud.ai.graph.OverAllState;
 import com.alibaba.cloud.ai.graph.action.NodeAction;
@@ -29,6 +32,7 @@ import com.alibaba.cloud.ai.dataagent.util.JsonUtil;
 import com.alibaba.cloud.ai.dataagent.util.StateUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
@@ -57,12 +61,15 @@ public class PythonExecuteNode implements NodeAction {
 
 	private final CodeExecutorProperties codeExecutorProperties;
 
+	private final PredictionWritebackService predictionWritebackService;
+
 	public PythonExecuteNode(CodePoolExecutorService codePoolExecutor, JsonParseUtil jsonParseUtil,
-			CodeExecutorProperties codeExecutorProperties) {
+			CodeExecutorProperties codeExecutorProperties, PredictionWritebackService predictionWritebackService) {
 		this.codePoolExecutor = codePoolExecutor;
 		this.objectMapper = JsonUtil.getObjectMapper();
 		this.jsonParseUtil = jsonParseUtil;
 		this.codeExecutorProperties = codeExecutorProperties;
+		this.predictionWritebackService = predictionWritebackService;
 	}
 
 	@Override
@@ -111,7 +118,7 @@ public class PythonExecuteNode implements NodeAction {
 				throw new RuntimeException(errorMsg);
 			}
 
-			// Python输出的JSON字符串可能有Unicode转义形式，需要解析回汉字
+			// 步骤1：Python输出的JSON字符串可能有Unicode转义形式，需要解析回汉字。
 			String stdout = taskResponse.stdOut();
 			Object value = jsonParseUtil.tryConvertToObject(stdout, Object.class);
 			if (value != null) {
@@ -121,13 +128,32 @@ public class PythonExecuteNode implements NodeAction {
 
 			log.info("Python Execute Success! StdOut: {}", finalStdout);
 
-			// Create display flux for user experience only
+			// 步骤2：如果用户明确要求写回数据库，则在 Python 成功后立即尝试执行受控回写。
+			String agentIdValue = StateUtil.getStringValue(state, AGENT_ID);
+			String userQuery = StateUtil.getCanonicalQuery(state);
+			SchemaDTO schemaDTO = StateUtil.getObjectValue(state, TABLE_RELATION_OUTPUT, SchemaDTO.class);
+			Long agentId = null;
+			if (StringUtils.isNotBlank(agentIdValue)) {
+				try {
+					agentId = Long.valueOf(agentIdValue);
+				}
+				catch (NumberFormatException e) {
+					throw new IllegalArgumentException("当前智能体ID格式非法，无法执行数据库回写");
+				}
+			}
+			PredictionWritebackResult writebackResult = predictionWritebackService.handleWriteback(agentId, userQuery,
+					schemaDTO, finalStdout);
+
+			// 步骤3：构造流式提示，向用户回显 Python 执行与数据库回写结果。
 			Flux<ChatResponse> displayFlux = Flux.create(emitter -> {
 				emitter.next(ChatResponseUtil.createResponse("开始执行Python代码..."));
 				emitter.next(ChatResponseUtil.createResponse("标准输出："));
 				emitter.next(ChatResponseUtil.createPureResponse(TextType.JSON.getStartSign()));
 				emitter.next(ChatResponseUtil.createResponse(finalStdout));
 				emitter.next(ChatResponseUtil.createPureResponse(TextType.JSON.getEndSign()));
+				if (writebackResult.isRequested()) {
+					emitter.next(ChatResponseUtil.createResponse(writebackResult.getMessage()));
+				}
 				emitter.next(ChatResponseUtil.createResponse("Python代码执行成功！"));
 				emitter.complete();
 			});
@@ -136,7 +162,9 @@ public class PythonExecuteNode implements NodeAction {
 			// result
 			Flux<GraphResponse<StreamingOutput>> generator = FluxUtil.createStreamingGeneratorWithMessages(
 					this.getClass(), state,
-					v -> Map.of(PYTHON_EXECUTE_NODE_OUTPUT, finalStdout, PYTHON_IS_SUCCESS, true), displayFlux);
+					v -> Map.of(PYTHON_EXECUTE_NODE_OUTPUT, finalStdout, PYTHON_IS_SUCCESS, true,
+							PREDICTION_WRITEBACK_RESULT, writebackResult),
+					displayFlux);
 
 			return Map.of(PYTHON_EXECUTE_NODE_OUTPUT, generator);
 		}

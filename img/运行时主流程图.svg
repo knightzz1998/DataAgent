@@ -1,0 +1,246 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 1120" width="1320" height="1120">
+  <defs>
+    <marker id="arrowA" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#7c3aed"/>
+    </marker>
+    <marker id="arrowB" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#10b981"/>
+    </marker>
+    <marker id="arrowC" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#2563eb"/>
+    </marker>
+    <marker id="arrowE" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#f97316"/>
+    </marker>
+    <marker id="arrowF" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#7c3aed"/>
+    </marker>
+    <marker id="arrowG" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#ef4444"/>
+    </marker>
+    <marker id="arrowH" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6b7280"/>
+    </marker>
+    <filter id="shadowSoft" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+    <filter id="shadowGlass" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#020617" flood-opacity="0.28"/>
+    </filter>
+    <style>
+    text { font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    .title { font-size: 30px; font-weight: 700; fill: #111827; }
+    .subtitle { font-size: 14px; font-weight: 500; fill: #6b7280; }
+    .section { font-size: 13px; font-weight: 700; fill: #2563eb; letter-spacing: 1.4px; }
+    .section-sub { font-size: 12px; font-weight: 500; fill: #94a3b8; }
+    .node-title { font-size: 18px; font-weight: 700; fill: #111827; }
+    .node-sub { font-size: 12px; font-weight: 500; fill: #6b7280; }
+    .node-type { font-size: 12px; font-weight: 700; fill: #9ca3af; letter-spacing: 0.08em; }
+    .arrow-label { font-size: 12px; font-weight: 600; fill: #6b7280; }
+    .legend { font-size: 12px; font-weight: 500; fill: #6b7280; }
+    .footnote { font-size: 12px; font-weight: 500; fill: #94a3b8; }
+    </style>
+  </defs>
+  <rect width="1320.0" height="1120.0" fill="#ffffff"/>
+  <text x="660.0" y="56" text-anchor="middle" class="title">DataAgent 运行时主流程图</text>
+  <text x="660.0" y="82" text-anchor="middle" class="subtitle">根据 docs/ARCHITECTURE.md 的运行时主流程整理：检索增强、规划校验、人工反馈、SQL/Python 执行与报告输出</text>
+  <rect x="50.0" y="110.0" width="1220.0" height="180.0" rx="16.0" fill="none" stroke="#dbe5f1" stroke-width="1.4" stroke-dasharray="6 5"/>
+  <text x="28.0" y="200.0" text-anchor="start" dominant-baseline="middle" font-size="14.0" font-weight="600" fill="#6b7280">输入与检索阶段</text>
+  <rect x="50.0" y="320.0" width="1220.0" height="170.0" rx="16.0" fill="none" stroke="#dbe5f1" stroke-width="1.4" stroke-dasharray="6 5"/>
+  <text x="28.0" y="405.0" text-anchor="start" dominant-baseline="middle" font-size="14.0" font-weight="600" fill="#6b7280">规划与校验阶段</text>
+  <rect x="50.0" y="520.0" width="1220.0" height="260.0" rx="16.0" fill="none" stroke="#dbe5f1" stroke-width="1.4" stroke-dasharray="6 5"/>
+  <text x="28.0" y="650.0" text-anchor="start" dominant-baseline="middle" font-size="14.0" font-weight="600" fill="#6b7280">执行分支阶段</text>
+  <rect x="50.0" y="810.0" width="1220.0" height="200.0" rx="16.0" fill="none" stroke="#dbe5f1" stroke-width="1.4" stroke-dasharray="6 5"/>
+  <text x="28.0" y="910.0" text-anchor="start" dominant-baseline="middle" font-size="14.0" font-weight="600" fill="#6b7280">汇总输出阶段</text>
+  <path d="M 260.0,179.0 L 310.0,179.0" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrowC)"/>
+  <path d="M 490.0,179.0 L 540.0,179.0" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrowC)"/>
+  <path d="M 720.0,179.0 L 770.0,179.0" fill="none" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrowA)"/>
+  <path d="M 630.0,146.0 L 630.0,110.0 L 1260.0,110.0 L 1260.0,840.0 L 865.0,840.0 L 865.0,880.0" fill="none" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrowA)" stroke-dasharray="6,4"/>
+  <path d="M 990.0,179.0 L 1040.0,179.0" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrowC)"/>
+  <path d="M 990.0,179.0 L 990.0,220.0 L 1015.0,220.0 L 1015.0,138.0 L 880.0,138.0 L 990.0,179.0" fill="none" stroke="#ef4444" stroke-width="2.4" marker-end="url(#arrowG)" stroke-dasharray="6,4"/>
+  <path d="M 1040.0,179.0 L 1130.0,246.0 L 1130.0,300.0 L 285.0,300.0 L 285.0,365.0 L 380.0,400.0" fill="none" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrowA)"/>
+  <path d="M 1130.0,212.0 L 1220.0,220.0 L 1220.0,840.0 L 865.0,840.0 L 865.0,880.0" fill="none" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrowA)" stroke-dasharray="6,4"/>
+  <path d="M 380.0,400.0 L 430.0,400.0" fill="none" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrowA)"/>
+  <path d="M 430.0,400.0 L 535.0,450.0 L 535.0,470.0 L 285.0,470.0 L 285.0,435.0 L 380.0,400.0" fill="none" stroke="#ef4444" stroke-width="2.4" marker-end="url(#arrowG)" stroke-dasharray="6,4"/>
+  <path d="M 640.0,400.0 L 690.0,400.0" fill="none" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrowA)"/>
+  <path d="M 640.0,400.0 L 535.0,450.0 L 535.0,470.0 L 1030.0,470.0 L 1030.0,365.0 L 930.0,400.0" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrowC)"/>
+  <path d="M 880.0,400.0 L 785.0,450.0 L 785.0,470.0 L 1030.0,470.0 L 1030.0,365.0 L 930.0,400.0" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrowC)"/>
+  <path d="M 785.0,365.0 L 785.0,300.0 L 285.0,300.0 L 285.0,365.0" fill="none" stroke="#ef4444" stroke-width="2.4" marker-end="url(#arrowG)" stroke-dasharray="6,4"/>
+  <path d="M 930.0,400.0 L 980.0,435.0 L 980.0,560.0 L 230.0,560.0 L 230.0,600.0 L 340.0,638.0" fill="none" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrowA)"/>
+  <path d="M 1030.0,435.0 L 1030.0,560.0 L 660.0,560.0 L 660.0,600.0" fill="none" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrowA)"/>
+  <path d="M 1030.0,435.0 L 1080.0,435.0 L 1080.0,560.0 L 1070.0,560.0 L 1070.0,620.0" fill="none" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrowA)"/>
+  <path d="M 230.0,676.0 L 230.0,710.0" fill="none" stroke="#10b981" stroke-width="2.4" marker-end="url(#arrowB)"/>
+  <path d="M 230.0,710.0 L 230.0,800.0 L 1210.0,800.0 L 1210.0,400.0 L 1030.0,400.0 L 1030.0,435.0" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrowC)"/>
+  <path d="M 340.0,638.0 L 370.0,638.0 L 370.0,560.0 L 230.0,560.0 L 340.0,638.0" fill="none" stroke="#ef4444" stroke-width="2.4" marker-end="url(#arrowG)" stroke-dasharray="6,4"/>
+  <path d="M 660.0,676.0 L 660.0,710.0" fill="none" stroke="#10b981" stroke-width="2.4" marker-end="url(#arrowB)"/>
+  <path d="M 660.0,710.0 L 660.0,790.0 L 1210.0,790.0 L 1210.0,400.0 L 1030.0,400.0 L 1030.0,435.0" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrowC)"/>
+  <path d="M 770.0,638.0 L 800.0,638.0 L 800.0,560.0 L 660.0,560.0 L 770.0,638.0" fill="none" stroke="#ef4444" stroke-width="2.4" marker-end="url(#arrowG)" stroke-dasharray="6,4"/>
+  <path d="M 1070.0,696.0 L 1070.0,840.0 L 610.0,840.0 L 610.0,880.0" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrowC)"/>
+  <path d="M 1030.0,435.0 L 1130.0,400.0 L 1230.0,400.0 L 1230.0,830.0 L 610.0,830.0 L 610.0,880.0" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrowC)"/>
+  <path d="M 720.0,912.0 L 780.0,912.0" fill="none" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrowA)"/>
+  <rect x="90.0" y="150.0" width="170.0" height="58.0" rx="10.0" fill="#eff6ff" stroke="#60a5fa" stroke-width="2.0" filter="url(#shadowSoft)"/>
+  <rect x="90.0" y="150.0" width="170.0" height="18" rx="10.0" fill="#1f2937" opacity="0.95"/>
+  <circle cx="106.0" cy="159.0" r="4" fill="#ef4444"/>
+  <circle cx="120.0" cy="159.0" r="4" fill="#f59e0b"/>
+  <circle cx="134.0" cy="159.0" r="4" fill="#10b981"/>
+  <text x="108.0" y="194.0" font-size="28" font-weight="700" fill="#10b981">$</text>
+  <text x="128.0" y="194.0" font-size="22" font-weight="500" fill="#6b7280">_</text>
+  <text x="175.0" y="168.0" text-anchor="middle" class="node-type">入口</text>
+  <text x="175.0" y="194.0" text-anchor="middle" class="node-title">开始请求</text>
+  <text x="175.0" y="228.0" text-anchor="middle" class="node-sub">GraphController / GraphServiceImpl</text>
+  <rect x="310.0" y="150.0" width="180.0" height="58.0" rx="10.0" fill="#fef9c3" stroke="#eab308" stroke-width="1.8"/>
+  <text x="400.0" y="168.0" text-anchor="middle" class="node-type">上下文</text>
+  <text x="400.0" y="185.0" text-anchor="middle" class="node-title">构建多轮上下文</text>
+  <text x="400.0" y="207.0" text-anchor="middle" class="node-sub">MultiTurnContextManager</text>
+  <rect x="540.0" y="146.0" width="180.0" height="66.0" rx="10.0" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2.0" filter="url(#shadowSoft)"/>
+  <rect x="546.0" y="152.0" width="168.0" height="54.0" rx="7.0" fill="none" stroke="#0ea5e9" stroke-width="1.2" opacity="0.65"/>
+  <text x="630.0" y="164.0" text-anchor="middle" class="node-type">输入理解</text>
+  <text x="630.0" y="185.0" text-anchor="middle" class="node-title">意图识别</text>
+  <text x="630.0" y="207.0" text-anchor="middle" class="node-sub">IntentRecognitionNode</text>
+  <rect x="770.0" y="138.0" width="220.0" height="82.0" rx="10.0" fill="#ecfeff" stroke="#06b6d4" stroke-width="2.0" filter="url(#shadowSoft)"/>
+  <rect x="776.0" y="144.0" width="208.0" height="70.0" rx="7.0" fill="none" stroke="#06b6d4" stroke-width="1.2" opacity="0.65"/>
+  <text x="880.0" y="156.0" text-anchor="middle" class="node-type">召回增强</text>
+  <text x="880.0" y="185.0" text-anchor="middle" class="node-title">检索增强链路</text>
+  <text x="880.0" y="207.0" text-anchor="middle" class="node-sub">EvidenceRecall → QueryEnhance → SchemaRecall → TableRelation</text>
+  <rect x="1040.0" y="146.0" width="180.0" height="66.0" rx="10.0" fill="#dcfce7" stroke="#22c55e" stroke-width="2.0" filter="url(#shadowSoft)"/>
+  <rect x="1046.0" y="152.0" width="168.0" height="54.0" rx="7.0" fill="none" stroke="#22c55e" stroke-width="1.2" opacity="0.65"/>
+  <text x="1130.0" y="164.0" text-anchor="middle" class="node-type">前置判断</text>
+  <text x="1130.0" y="185.0" text-anchor="middle" class="node-title">可行性评估</text>
+  <text x="1130.0" y="207.0" text-anchor="middle" class="node-sub">FeasibilityAssessmentNode</text>
+  <rect x="190.0" y="365.0" width="190.0" height="70.0" rx="10.0" fill="#dcfce7" stroke="#22c55e" stroke-width="2.0" filter="url(#shadowSoft)"/>
+  <rect x="196.0" y="371.0" width="178.0" height="58.0" rx="7.0" fill="none" stroke="#22c55e" stroke-width="1.2" opacity="0.65"/>
+  <text x="285.0" y="383.0" text-anchor="middle" class="node-type">规划</text>
+  <text x="285.0" y="406.0" text-anchor="middle" class="node-title">生成执行计划</text>
+  <text x="285.0" y="428.0" text-anchor="middle" class="node-sub">PlannerNode</text>
+  <rect x="430.0" y="365.0" width="210.0" height="70.0" rx="10.0" fill="#dcfce7" stroke="#16a34a" stroke-width="2.0" filter="url(#shadowSoft)"/>
+  <rect x="436.0" y="371.0" width="198.0" height="58.0" rx="7.0" fill="none" stroke="#16a34a" stroke-width="1.2" opacity="0.65"/>
+  <text x="535.0" y="383.0" text-anchor="middle" class="node-type">计划执行器</text>
+  <text x="535.0" y="406.0" text-anchor="middle" class="node-title">计划校验与选步</text>
+  <text x="535.0" y="428.0" text-anchor="middle" class="node-sub">PlanExecutorNode</text>
+  <rect x="690.0" y="365.0" width="190.0" height="70.0" rx="10.0" fill="#fff7ed" stroke="#fb923c" stroke-width="1.8"/>
+  <text x="785.0" y="383.0" text-anchor="middle" class="node-type">人工审核</text>
+  <text x="785.0" y="406.0" text-anchor="middle" class="node-title">人工反馈</text>
+  <text x="785.0" y="428.0" text-anchor="middle" class="node-sub">HumanFeedbackNode
+可通过 threadId 恢复</text>
+  <rect x="930.0" y="365.0" width="200.0" height="70.0" rx="10.0" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.8"/>
+  <text x="1030.0" y="383.0" text-anchor="middle" class="node-type">分支决策</text>
+  <text x="1030.0" y="406.0" text-anchor="middle" class="node-title">选择下一步执行</text>
+  <text x="1030.0" y="428.0" text-anchor="middle" class="node-sub">SQL / Python / Report</text>
+  <rect x="120.0" y="600.0" width="220.0" height="76.0" rx="10.0" fill="#fef3c7" stroke="#f59e0b" stroke-width="2.0" filter="url(#shadowSoft)"/>
+  <rect x="126.0" y="606.0" width="208.0" height="64.0" rx="7.0" fill="none" stroke="#f59e0b" stroke-width="1.2" opacity="0.65"/>
+  <text x="230.0" y="618.0" text-anchor="middle" class="node-type">结构化分析</text>
+  <text x="230.0" y="644.0" text-anchor="middle" class="node-title">SQL 分支</text>
+  <text x="230.0" y="666.0" text-anchor="middle" class="node-sub">SqlGenerate → SemanticConsistency → SqlExecute</text>
+  <path d="M 155.0 710.0 L 290.92 710.0 L 305.0 724.08 L 305.0 774.0 L 155.0 774.0 Z" fill="#fff7ed" stroke="#fb923c" stroke-width="2.0" filter="url(#shadowSoft)"/>
+  <path d="M 290.92 710.0 L 290.92 724.08 L 305.0 724.08" fill="none" stroke="#fb923c" stroke-width="2.0"/>
+  <line x1="173.0" y1="736.0" x2="277.0" y2="736.0" stroke="#c4b5fd" stroke-width="1.2"/>
+  <line x1="173.0" y1="750.0" x2="277.0" y2="750.0" stroke="#c4b5fd" stroke-width="1.2"/>
+  <line x1="173.0" y1="764.0" x2="277.0" y2="764.0" stroke="#c4b5fd" stroke-width="1.2"/>
+  <line x1="173.0" y1="778.0" x2="277.0" y2="778.0" stroke="#c4b5fd" stroke-width="1.2"/>
+  <text x="230.0" y="728.0" text-anchor="middle" class="node-type">中间结果</text>
+  <text x="230.0" y="800.0" text-anchor="middle" class="node-title">保存 SQL 结果</text>
+  <text x="230.0" y="818.0" text-anchor="middle" class="node-sub">供后续步骤复用</text>
+  <rect x="550.0" y="600.0" width="220.0" height="76.0" rx="10.0" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2.0" filter="url(#shadowSoft)"/>
+  <rect x="556.0" y="606.0" width="208.0" height="64.0" rx="7.0" fill="none" stroke="#8b5cf6" stroke-width="1.2" opacity="0.65"/>
+  <text x="660.0" y="618.0" text-anchor="middle" class="node-type">深度分析</text>
+  <text x="660.0" y="644.0" text-anchor="middle" class="node-title">Python 分支</text>
+  <text x="660.0" y="666.0" text-anchor="middle" class="node-sub">PythonGenerate → Execute → Analyze</text>
+  <path d="M 585.0 710.0 L 720.92 710.0 L 735.0 724.08 L 735.0 774.0 L 585.0 774.0 Z" fill="#f5f3ff" stroke="#a78bfa" stroke-width="2.0" filter="url(#shadowSoft)"/>
+  <path d="M 720.92 710.0 L 720.92 724.08 L 735.0 724.08" fill="none" stroke="#a78bfa" stroke-width="2.0"/>
+  <line x1="603.0" y1="736.0" x2="707.0" y2="736.0" stroke="#c4b5fd" stroke-width="1.2"/>
+  <line x1="603.0" y1="750.0" x2="707.0" y2="750.0" stroke="#c4b5fd" stroke-width="1.2"/>
+  <line x1="603.0" y1="764.0" x2="707.0" y2="764.0" stroke="#c4b5fd" stroke-width="1.2"/>
+  <line x1="603.0" y1="778.0" x2="707.0" y2="778.0" stroke="#c4b5fd" stroke-width="1.2"/>
+  <text x="660.0" y="728.0" text-anchor="middle" class="node-type">中间结果</text>
+  <text x="660.0" y="800.0" text-anchor="middle" class="node-title">保存分析结果</text>
+  <text x="660.0" y="818.0" text-anchor="middle" class="node-sub">图表 / 统计结论</text>
+  <rect x="980.0" y="620.0" width="180.0" height="76.0" rx="10.0" fill="#dbeafe" stroke="#3b82f6" stroke-width="2.0" filter="url(#shadowSoft)"/>
+  <rect x="986.0" y="626.0" width="168.0" height="64.0" rx="7.0" fill="none" stroke="#3b82f6" stroke-width="1.2" opacity="0.65"/>
+  <text x="1070.0" y="638.0" text-anchor="middle" class="node-type">输出整理</text>
+  <text x="1070.0" y="664.0" text-anchor="middle" class="node-title">报告分支</text>
+  <text x="1070.0" y="686.0" text-anchor="middle" class="node-sub">ReportGeneratorNode</text>
+  <rect x="500.0" y="880.0" width="220.0" height="64.0" rx="10.0" fill="#ecfeff" stroke="#06b6d4" stroke-width="2.0" filter="url(#shadowSoft)"/>
+  <rect x="500.0" y="880.0" width="220.0" height="18" rx="10.0" fill="#1f2937" opacity="0.95"/>
+  <circle cx="516.0" cy="889.0" r="4" fill="#ef4444"/>
+  <circle cx="530.0" cy="889.0" r="4" fill="#f59e0b"/>
+  <circle cx="544.0" cy="889.0" r="4" fill="#10b981"/>
+  <text x="518.0" y="924.0" font-size="28" font-weight="700" fill="#10b981">$</text>
+  <text x="538.0" y="924.0" font-size="22" font-weight="500" fill="#6b7280">_</text>
+  <text x="610.0" y="898.0" text-anchor="middle" class="node-type">响应</text>
+  <text x="610.0" y="930.0" text-anchor="middle" class="node-title">输出结果</text>
+  <text x="610.0" y="964.0" text-anchor="middle" class="node-sub">SSE 流 / NL2SQL 结果 / HTML 报告</text>
+  <rect x="780.0" y="880.0" width="170.0" height="64.0" rx="10.0" fill="#f3f4f6" stroke="#9ca3af" stroke-width="2.0" filter="url(#shadowSoft)"/>
+  <rect x="780.0" y="880.0" width="170.0" height="18" rx="10.0" fill="#1f2937" opacity="0.95"/>
+  <circle cx="796.0" cy="889.0" r="4" fill="#ef4444"/>
+  <circle cx="810.0" cy="889.0" r="4" fill="#f59e0b"/>
+  <circle cx="824.0" cy="889.0" r="4" fill="#10b981"/>
+  <text x="798.0" y="924.0" font-size="28" font-weight="700" fill="#10b981">$</text>
+  <text x="818.0" y="924.0" font-size="22" font-weight="500" fill="#6b7280">_</text>
+  <text x="865.0" y="898.0" text-anchor="middle" class="node-type">终态</text>
+  <text x="865.0" y="930.0" text-anchor="middle" class="node-title">结束</text>
+  <text x="865.0" y="964.0" text-anchor="middle" class="node-sub">成功 / 中止 / 不可行</text>
+  <rect x="264.0" y="149.0" width="42" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="285.0" y="163.0" text-anchor="middle" class="arrow-label">接收请求</text>
+  <rect x="490.5" y="165.0" width="49" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="515.0" y="179.0" text-anchor="middle" class="arrow-label">注入上下文</text>
+  <rect x="724.0" y="149.0" width="42" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="745.0" y="163.0" text-anchor="middle" class="arrow-label">需要分析</text>
+  <rect x="1221.0" y="461.0" width="42" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="1242.0" y="475.0" text-anchor="middle" class="arrow-label">无需分析</text>
+  <rect x="990.5" y="165.0" width="49" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="1015.0" y="179.0" text-anchor="middle" class="arrow-label">关系校验后</text>
+  <rect x="926.5" y="108.0" width="42" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="947.5" y="122.0" text-anchor="middle" class="arrow-label">关系重试</text>
+  <rect x="689.5" y="270.0" width="36" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="707.5" y="284.0" text-anchor="middle" class="arrow-label">可执行</text>
+  <rect x="1184.0" y="516.0" width="36" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="1202.0" y="530.0" text-anchor="middle" class="arrow-label">不可行</text>
+  <rect x="384.0" y="370.0" width="42" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="405.0" y="384.0" text-anchor="middle" class="arrow-label">提交计划</text>
+  <rect x="389.0" y="440.0" width="42" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="410.0" y="454.0" text-anchor="middle" class="arrow-label">校验失败</text>
+  <rect x="640.5" y="386.0" width="49" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="665.0" y="400.0" text-anchor="middle" class="arrow-label">需人工审核</text>
+  <rect x="761.5" y="440.0" width="42" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="782.5" y="454.0" text-anchor="middle" class="arrow-label">直接执行</text>
+  <rect x="886.5" y="440.0" width="42" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="907.5" y="454.0" text-anchor="middle" class="arrow-label">审核通过</text>
+  <rect x="514.0" y="270.0" width="42" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="535.0" y="284.0" text-anchor="middle" class="arrow-label">审核驳回</text>
+  <rect x="577.0" y="530.0" width="56" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="605.0" y="544.0" text-anchor="middle" class="arrow-label">SQL 步骤</text>
+  <rect x="806.5" y="530.0" width="77" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="845.0" y="544.0" text-anchor="middle" class="arrow-label">Python 步骤</text>
+  <rect x="1041.0" y="483.5" width="42" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="1062.0" y="497.5" text-anchor="middle" class="arrow-label">报告步骤</text>
+  <rect x="191.0" y="679.0" width="42" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="212.0" y="693.0" text-anchor="middle" class="arrow-label">执行成功</text>
+  <rect x="695.5" y="802.0" width="49" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="720.0" y="816.0" text-anchor="middle" class="arrow-label">继续下一步</text>
+  <rect x="253.5" y="569.0" width="63" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="285.0" y="583.0" text-anchor="middle" class="arrow-label">语义/执行重试</text>
+  <rect x="621.0" y="679.0" width="42" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="642.0" y="693.0" text-anchor="middle" class="arrow-label">分析完成</text>
+  <rect x="910.5" y="760.0" width="49" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="935.0" y="774.0" text-anchor="middle" class="arrow-label">继续下一步</text>
+  <rect x="687.0" y="569.0" width="56" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="715.0" y="583.0" text-anchor="middle" class="arrow-label">执行失败重试</text>
+  <rect x="819.0" y="810.0" width="42" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="840.0" y="824.0" text-anchor="middle" class="arrow-label">生成报告</text>
+  <rect x="888.5" y="800.0" width="63" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="920.0" y="814.0" text-anchor="middle" class="arrow-label">无报告直接输出</text>
+  <rect x="729.0" y="882.0" width="42" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+  <text x="750.0" y="896.0" text-anchor="middle" class="arrow-label">完成响应</text>
+  <rect x="76.0" y="1026.0" width="156" height="134" rx="10" fill="#ffffff" opacity="0.92"/>
+  <line x1="86.0" y1="1040.0" x2="116.0" y2="1040.0" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrowC)"/>
+  <text x="126.0" y="1044.0" class="legend">主执行与结果回流</text>
+  <line x1="86.0" y1="1062.0" x2="116.0" y2="1062.0" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrowA)"/>
+  <text x="126.0" y="1066.0" class="legend">计划控制与分支选择</text>
+  <line x1="86.0" y1="1084.0" x2="116.0" y2="1084.0" stroke="#10b981" stroke-width="2.4" marker-end="url(#arrowB)"/>
+  <text x="126.0" y="1088.0" class="legend">中间结果沉淀</text>
+  <line x1="86.0" y1="1106.0" x2="116.0" y2="1106.0" stroke="#ef4444" stroke-width="2.4" marker-end="url(#arrowG)"/>
+  <text x="126.0" y="1110.0" class="legend">重试 / 驳回 / 回退</text>
+  <line x1="86.0" y1="1128.0" x2="116.0" y2="1128.0" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrowA)"/>
+  <text x="126.0" y="1132.0" class="legend">提前结束路径</text>
+  <text x="42.0" y="1104.0" class="footnote">来源：docs/ARCHITECTURE.md 运行时主流程</text>
+</svg>

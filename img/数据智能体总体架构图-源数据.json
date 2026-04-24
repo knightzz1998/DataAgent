@@ -1,0 +1,718 @@
+{
+  "template_type": "architecture",
+  "style": 1,
+  "width": 1280,
+  "height": 820,
+  "title": "DataAgent 总体架构图",
+  "subtitle": "基于源码与 docs/ARCHITECTURE.md 梳理：前端入口、Spring Boot 管理后端、StateGraph 工作流、RAG 与外部依赖",
+  "containers": [
+    {
+      "x": 50,
+      "y": 120,
+      "width": 1180,
+      "height": 110,
+      "label": "",
+      "side_label": "访问入口层",
+      "side_label_x": 28,
+      "side_label_anchor": "start",
+      "stroke": "#dbe5f1",
+      "fill": "none"
+    },
+    {
+      "x": 50,
+      "y": 260,
+      "width": 1180,
+      "height": 120,
+      "label": "",
+      "side_label": "接口与会话层",
+      "side_label_x": 28,
+      "side_label_anchor": "start",
+      "stroke": "#dbe5f1",
+      "fill": "none"
+    },
+    {
+      "x": 50,
+      "y": 410,
+      "width": 1180,
+      "height": 120,
+      "label": "",
+      "side_label": "编排与 AI 能力层",
+      "side_label_x": 28,
+      "side_label_anchor": "start",
+      "stroke": "#dbe5f1",
+      "fill": "none"
+    },
+    {
+      "x": 50,
+      "y": 560,
+      "width": 1180,
+      "height": 180,
+      "label": "",
+      "side_label": "数据与外部依赖层",
+      "side_label_x": 28,
+      "side_label_anchor": "start",
+      "stroke": "#dbe5f1",
+      "fill": "none"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "frontend",
+      "kind": "terminal",
+      "x": 80,
+      "y": 148,
+      "width": 220,
+      "height": 64,
+      "label": "Web 前端",
+      "sublabel": "Vue 3 + Vite + Element Plus",
+      "type_label": "用户入口",
+      "fill": "#fff7ed",
+      "stroke": "#fb923c"
+    },
+    {
+      "id": "mcp_client",
+      "kind": "terminal",
+      "x": 375,
+      "y": 148,
+      "width": 220,
+      "height": 64,
+      "label": "MCP 客户端",
+      "sublabel": "Claude Desktop / 外部 Agent",
+      "type_label": "生态接入",
+      "fill": "#f5f3ff",
+      "stroke": "#a78bfa"
+    },
+    {
+      "id": "swagger",
+      "kind": "terminal",
+      "x": 670,
+      "y": 148,
+      "width": 220,
+      "height": 64,
+      "label": "Swagger / OpenAPI",
+      "sublabel": "接口调试与联调",
+      "type_label": "调试入口",
+      "fill": "#eff6ff",
+      "stroke": "#60a5fa"
+    },
+    {
+      "id": "integrator",
+      "kind": "terminal",
+      "x": 965,
+      "y": 148,
+      "width": 220,
+      "height": 64,
+      "label": "二次集成方",
+      "sublabel": "REST 调用方 / 外部系统",
+      "type_label": "应用接入",
+      "fill": "#ecfeff",
+      "stroke": "#22d3ee"
+    },
+    {
+      "id": "graph_api",
+      "kind": "double_rect",
+      "x": 80,
+      "y": 286,
+      "width": 220,
+      "height": 68,
+      "label": "图分析接口",
+      "sublabel": "GraphController / SSE",
+      "type_label": "运行入口",
+      "fill": "#dbeafe",
+      "stroke": "#3b82f6"
+    },
+    {
+      "id": "manage_api",
+      "kind": "double_rect",
+      "x": 375,
+      "y": 286,
+      "width": 220,
+      "height": 68,
+      "label": "管理配置接口",
+      "sublabel": "Agent / Prompt / Model / Datasource",
+      "type_label": "配置管理",
+      "fill": "#e0f2fe",
+      "stroke": "#0ea5e9"
+    },
+    {
+      "id": "chat_api",
+      "kind": "double_rect",
+      "x": 670,
+      "y": 286,
+      "width": 220,
+      "height": 68,
+      "label": "会话与事件接口",
+      "sublabel": "ChatController / SessionEventController",
+      "type_label": "会话流",
+      "fill": "#ecfccb",
+      "stroke": "#84cc16"
+    },
+    {
+      "id": "mcp_server",
+      "kind": "hexagon",
+      "x": 965,
+      "y": 286,
+      "width": 220,
+      "height": 68,
+      "label": "MCP 服务",
+      "sublabel": "McpServerService",
+      "type_label": "协议暴露",
+      "fill": "#f3e8ff",
+      "stroke": "#a855f7"
+    },
+    {
+      "id": "graph_service",
+      "kind": "double_rect",
+      "x": 110,
+      "y": 434,
+      "width": 220,
+      "height": 76,
+      "label": "图执行服务",
+      "sublabel": "GraphServiceImpl",
+      "type_label": "流式编排",
+      "fill": "#dcfce7",
+      "stroke": "#22c55e"
+    },
+    {
+      "id": "context",
+      "kind": "rect",
+      "x": 390,
+      "y": 434,
+      "width": 220,
+      "height": 76,
+      "label": "多轮上下文",
+      "sublabel": "MultiTurnContextManager",
+      "type_label": "会话记忆",
+      "fill": "#fef9c3",
+      "stroke": "#eab308"
+    },
+    {
+      "id": "stategraph",
+      "kind": "double_rect",
+      "x": 670,
+      "y": 434,
+      "width": 240,
+      "height": 76,
+      "label": "StateGraph 工作流",
+      "sublabel": "意图识别 → 检索增强 → 规划 → SQL/Python → 报告",
+      "type_label": "核心执行链路",
+      "fill": "#ecfdf5",
+      "stroke": "#10b981"
+    },
+    {
+      "id": "ai_core",
+      "kind": "double_rect",
+      "x": 980,
+      "y": 434,
+      "width": 210,
+      "height": 76,
+      "label": "AI 基础能力",
+      "sublabel": "模型注册 + 向量检索 + 代码执行 + 观测",
+      "type_label": "支撑能力",
+      "fill": "#fdf2f8",
+      "stroke": "#ec4899"
+    },
+    {
+      "id": "meta_db",
+      "kind": "cylinder",
+      "x": 70,
+      "y": 612,
+      "width": 150,
+      "height": 92,
+      "label": "管理数据库",
+      "sublabel": "MySQL 元数据 / 会话 / 配置",
+      "fill": "#fef3c7",
+      "stroke": "#f59e0b"
+    },
+    {
+      "id": "biz_db",
+      "kind": "cylinder",
+      "x": 235,
+      "y": 612,
+      "width": 150,
+      "height": 92,
+      "label": "业务数据源",
+      "sublabel": "MySQL / PG / Oracle / Hive / 达梦",
+      "fill": "#fde68a",
+      "stroke": "#d97706"
+    },
+    {
+      "id": "vector_db",
+      "kind": "cylinder",
+      "x": 400,
+      "y": 612,
+      "width": 150,
+      "height": 92,
+      "label": "向量存储",
+      "sublabel": "Simple VectorStore / 可扩展",
+      "fill": "#dbeafe",
+      "stroke": "#2563eb"
+    },
+    {
+      "id": "knowledge_files",
+      "kind": "folder",
+      "x": 565,
+      "y": 626,
+      "width": 150,
+      "height": 64,
+      "label": "知识文件",
+      "sublabel": "本地上传 / OSS",
+      "type_label": "文件层",
+      "fill": "#fef2f2",
+      "stroke": "#f87171"
+    },
+    {
+      "id": "models",
+      "kind": "bot",
+      "x": 730,
+      "y": 612,
+      "width": 150,
+      "height": 92,
+      "label": "模型服务",
+      "sublabel": "Chat / Embedding\nOpenAI 兼容 / DashScope",
+      "type_label": "LLM",
+      "fill": "#ecfeff",
+      "stroke": "#06b6d4"
+    },
+    {
+      "id": "python_runtime",
+      "kind": "terminal",
+      "x": 895,
+      "y": 612,
+      "width": 150,
+      "height": 92,
+      "label": "Python 执行环境",
+      "sublabel": "Local / Docker",
+      "type_label": "分析执行",
+      "fill": "#ede9fe",
+      "stroke": "#8b5cf6"
+    },
+    {
+      "id": "langfuse",
+      "kind": "rect",
+      "x": 1060,
+      "y": 626,
+      "width": 150,
+      "height": 64,
+      "label": "Langfuse",
+      "sublabel": "链路观测与追踪",
+      "type_label": "可观测",
+      "fill": "#faf5ff",
+      "stroke": "#c084fc"
+    }
+  ],
+  "arrows": [
+    {
+      "source": "frontend",
+      "target": "graph_api",
+      "source_port": "bottom",
+      "target_port": "top",
+      "flow": "read",
+      "label": "运行分析"
+    },
+    {
+      "source": "mcp_client",
+      "target": "mcp_server",
+      "source_port": "bottom",
+      "target_port": "top",
+      "flow": "read",
+      "label": "MCP 调用"
+    },
+    {
+      "source": "swagger",
+      "target": "manage_api",
+      "source_port": "bottom",
+      "target_port": "top",
+      "flow": "control",
+      "label": "接口调试"
+    },
+    {
+      "source": "integrator",
+      "target": "chat_api",
+      "source_port": "bottom",
+      "target_port": "top",
+      "flow": "read",
+      "label": "会话接入"
+    },
+    {
+      "source": "graph_api",
+      "target": "graph_service",
+      "source_port": "bottom",
+      "target_port": "top",
+      "flow": "read",
+      "label": "SSE 流式"
+    },
+    {
+      "source": "mcp_server",
+      "target": "graph_service",
+      "source_port": "bottom",
+      "target_port": "top",
+      "flow": "read",
+      "label": "工具调用",
+      "route_points": [
+        [
+          1075,
+          380
+        ],
+        [
+          1075,
+          408
+        ],
+        [
+          220,
+          408
+        ],
+        [
+          220,
+          434
+        ]
+      ]
+    },
+    {
+      "source": "chat_api",
+      "target": "context",
+      "source_port": "bottom",
+      "target_port": "top",
+      "flow": "control",
+      "label": "会话状态",
+      "route_points": [
+        [
+          780,
+          380
+        ],
+        [
+          780,
+          402
+        ],
+        [
+          500,
+          402
+        ],
+        [
+          500,
+          434
+        ]
+      ]
+    },
+    {
+      "source": "manage_api",
+      "target": "ai_core",
+      "source_port": "bottom",
+      "target_port": "top",
+      "flow": "control",
+      "label": "模型与知识配置",
+      "route_points": [
+        [
+          485,
+          380
+        ],
+        [
+          485,
+          398
+        ],
+        [
+          1085,
+          398
+        ],
+        [
+          1085,
+          434
+        ]
+      ]
+    },
+    {
+      "source": "graph_service",
+      "target": "context",
+      "source_port": "right",
+      "target_port": "left",
+      "flow": "read",
+      "label": "上下文注入"
+    },
+    {
+      "source": "graph_service",
+      "target": "stategraph",
+      "source_port": "bottom",
+      "target_port": "bottom",
+      "flow": "control",
+      "label": "驱动执行",
+      "route_points": [
+        [
+          220,
+          534
+        ],
+        [
+          220,
+          546
+        ],
+        [
+          790,
+          546
+        ],
+        [
+          790,
+          510
+        ]
+      ]
+    },
+    {
+      "source": "context",
+      "target": "stategraph",
+      "source_port": "right",
+      "target_port": "left",
+      "flow": "read",
+      "label": "历史计划"
+    },
+    {
+      "source": "stategraph",
+      "target": "ai_core",
+      "source_port": "right",
+      "target_port": "left",
+      "flow": "data",
+      "label": "检索/模型/执行"
+    },
+    {
+      "source": "manage_api",
+      "target": "meta_db",
+      "source_port": "bottom",
+      "target_port": "top",
+      "flow": "write",
+      "label": "配置持久化",
+      "dashed": true,
+      "route_points": [
+        [
+          485,
+          380
+        ],
+        [
+          360,
+          380
+        ],
+        [
+          360,
+          586
+        ],
+        [
+          145,
+          586
+        ],
+        [
+          145,
+          612
+        ]
+      ]
+    },
+    {
+      "source": "chat_api",
+      "target": "meta_db",
+      "source_port": "bottom",
+      "target_port": "top",
+      "flow": "write",
+      "label": "会话写入",
+      "dashed": true,
+      "route_points": [
+        [
+          780,
+          380
+        ],
+        [
+          930,
+          380
+        ],
+        [
+          930,
+          574
+        ],
+        [
+          145,
+          574
+        ],
+        [
+          145,
+          612
+        ]
+      ]
+    },
+    {
+      "source": "stategraph",
+      "target": "biz_db",
+      "source_port": "bottom",
+      "target_port": "top",
+      "flow": "read",
+      "label": "SQL 查询",
+      "route_points": [
+        [
+          790,
+          534
+        ],
+        [
+          790,
+          592
+        ],
+        [
+          310,
+          592
+        ],
+        [
+          310,
+          612
+        ]
+      ]
+    },
+    {
+      "source": "ai_core",
+      "target": "vector_db",
+      "source_port": "bottom",
+      "target_port": "top",
+      "flow": "read",
+      "label": "语义检索",
+      "route_points": [
+        [
+          1030,
+          534
+        ],
+        [
+          1030,
+          598
+        ],
+        [
+          475,
+          598
+        ],
+        [
+          475,
+          612
+        ]
+      ]
+    },
+    {
+      "source": "ai_core",
+      "target": "knowledge_files",
+      "source_port": "bottom",
+      "target_port": "top",
+      "flow": "read",
+      "label": "文档加载",
+      "route_points": [
+        [
+          1070,
+          534
+        ],
+        [
+          1070,
+          586
+        ],
+        [
+          640,
+          586
+        ],
+        [
+          640,
+          626
+        ]
+      ]
+    },
+    {
+      "source": "ai_core",
+      "target": "models",
+      "source_port": "bottom",
+      "target_port": "top",
+      "flow": "read",
+      "label": "模型调用",
+      "route_points": [
+        [
+          1085,
+          534
+        ],
+        [
+          1085,
+          586
+        ],
+        [
+          805,
+          586
+        ],
+        [
+          805,
+          612
+        ]
+      ]
+    },
+    {
+      "source": "ai_core",
+      "target": "python_runtime",
+      "source_port": "bottom",
+      "target_port": "top",
+      "flow": "control",
+      "label": "代码执行",
+      "route_points": [
+        [
+          1085,
+          534
+        ],
+        [
+          1085,
+          574
+        ],
+        [
+          970,
+          574
+        ],
+        [
+          970,
+          612
+        ]
+      ]
+    },
+    {
+      "source": "ai_core",
+      "target": "langfuse",
+      "source_port": "bottom",
+      "target_port": "top",
+      "flow": "feedback",
+      "label": "追踪上报",
+      "dashed": true,
+      "route_points": [
+        [
+          1085,
+          534
+        ],
+        [
+          1085,
+          598
+        ],
+        [
+          1135,
+          598
+        ],
+        [
+          1135,
+          626
+        ]
+      ]
+    }
+  ],
+  "legend": [
+    {
+      "flow": "read",
+      "label": "主请求 / 查询 / 模型调用"
+    },
+    {
+      "flow": "control",
+      "label": "编排控制 / 配置下发"
+    },
+    {
+      "flow": "write",
+      "label": "配置与会话写入"
+    },
+    {
+      "flow": "feedback",
+      "label": "可观测与反馈链路"
+    }
+  ],
+  "legend_position": "bottom-left",
+  "legend_box": true,
+  "legend_box_fill": "#ffffff",
+  "legend_box_opacity": 0.92,
+  "legend_x": 74,
+  "legend_y": 754,
+  "footer": "来源：README.md、docs/ARCHITECTURE.md、DataAgentConfiguration、GraphServiceImpl、MultiTurnContextManager"
+}
