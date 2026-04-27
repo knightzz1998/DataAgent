@@ -63,7 +63,7 @@ INSERT INTO agent_knowledge
 VALUES
     (8, 5, '库存预测任务说明', 'DOCUMENT', NULL, '本智能体面向库存时间序列预测场景。默认从业务表中识别主键字段、series 序列字段和 predict 预测结果字段。series 表示按时间顺序排列的历史库存值，通常从左到右时间递增。若用户没有指定算法，优先采用简单稳定的方法，例如移动平均、指数平滑或 Holt 线性趋势。若用户要求指定算法，可按偏好执行，但需说明属于算法偏好。', 1, 'PENDING', NULL, NULL, NULL, 'text', 'token', 0, 0, NOW(), NOW()),
     (9, 5, '预测结果回写限制说明', 'DOCUMENT', NULL, '当用户要求将预测结果写回数据库时，当前能力边界如下：1. 只支持同表回写；2. 只支持按主键或用户明确声明的匹配列定位原记录；3. 只支持更新单个结果字段；4. 不支持跨表写回；5. 不支持插入新记录；6. 不支持一次写多个目标结果字段。若缺少主键或匹配列，应明确提示无法可靠回写。', 1, 'PENDING', NULL, NULL, NULL, 'text', 'token', 0, 0, NOW(), NOW()),
-    (10, 5, '库存预测对话示例', 'DOCUMENT', NULL, '可直接使用以下话术：1. 请读取 stock_predict_test 这张表的数据，使用 name 作为主键，基于 series 字段中的时间序列做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。2. 请读取 stock_predict_test 这张表中 name = ''A001'' 的数据，使用 name 作为主键，基于 series 字段中的时间序列做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。3. 请读取 stock_predict_test 这张表的数据，使用 name 作为主键，基于 series 字段中的时间序列使用 Holt 线性趋势方法做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。4. 请分析 stock_predict_test 表中 series 字段的时间序列特征，给出趋势判断，但不要写回数据库。', 1, 'PENDING', NULL, NULL, NULL, 'text', 'token', 0, 0, NOW(), NOW())
+    (10, 5, '库存预测对话示例', 'DOCUMENT', NULL, '可直接使用以下话术：1. 请读取 stock_predict_test 这张表的数据，使用 name 作为主键，基于 series 字段中的时间序列做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。如果序列存在大量 0 值，请自动选择更适合的算法，并在结果里返回 algorithm_used、forecast_horizon 和 fallback_reason。2. 请读取 stock_predict_test 这张表的数据，使用 name 作为主键，基于 series 字段中的时间序列使用简单指数平滑算法做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。预测结果里请明确返回 algorithm_used 和 forecast_horizon。3. 请读取 stock_predict_test 这张表的数据，使用 name 作为主键，基于 series 字段中的时间序列使用 Holt 线性趋势算法做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。预测结果里请明确返回 algorithm_used 和 forecast_horizon。4. 请读取 stock_predict_test 这张表中 name=110200008_407 这一条数据，使用 name 作为主键，基于 series 字段中的时间序列使用移动平均算法做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。预测结果里请明确返回 algorithm_used 和 forecast_horizon。5. 请读取 stock_predict_test 这张表中 name=110109752_408 这一条数据，使用 name 作为主键，基于 series 字段中的时间序列使用 SBA 算法做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。预测结果里请明确返回 algorithm_used 和 forecast_horizon。', 1, 'PENDING', NULL, NULL, NULL, 'text', 'token', 0, 0, NOW(), NOW())
 ON DUPLICATE KEY UPDATE
     agent_id = VALUES(agent_id),
     title = VALUES(title),
@@ -81,12 +81,14 @@ ON DUPLICATE KEY UPDATE
 INSERT INTO agent_preset_question
     (id, agent_id, question, sort_order, is_active, create_time, update_time)
 VALUES
-    (1, 5, '请分析 stock_predict_test 表，按 name 匹配每条记录，基于 series 做时间序列预测，把预测值回写到同表的 predict 字段，只更新 predict，不要改其他列', 0, 1, NOW(), NOW()),
-    (2, 5, '请读取 stock_predict_test 这张表的数据，使用 name 作为主键，基于 series 字段中的时间序列做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。', 1, 1, NOW(), NOW()),
-    (3, 5, '请读取 stock_predict_test 这张表中 name = ''A001'' 的数据，使用 name 作为主键，基于 series 字段中的时间序列做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。', 2, 1, NOW(), NOW()),
-    (4, 5, '请读取 stock_predict_test 这张表的数据，使用 name 作为主键，基于 series 字段中的时间序列使用 Holt 线性趋势方法做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。', 3, 1, NOW(), NOW()),
-    (5, 5, '请读取 stock_predict_test 这张表的数据，使用 name 作为主键，基于 series 字段中的间歇性需求时间序列优先采用 Croston 或 SBA 思路做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。', 4, 1, NOW(), NOW()),
-    (6, 5, '请分析 stock_predict_test 表中 series 字段的时间序列特征，输出趋势、波动性和预测建议，但不要写回数据库。', 5, 1, NOW(), NOW())
+    (1, 5, '请读取 stock_predict_test 这张表的数据，使用 name 作为主键，基于 series 字段中的时间序列做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。如果序列存在大量 0 值，请自动选择更适合的算法，并在结果里返回 algorithm_used、forecast_horizon 和 fallback_reason。', 0, 1, NOW(), NOW()),
+    (2, 5, '请读取 stock_predict_test 这张表的数据，使用 name 作为主键，基于 series 字段中的时间序列使用简单指数平滑算法做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。预测结果里请明确返回 algorithm_used 和 forecast_horizon。', 1, 1, NOW(), NOW()),
+    (3, 5, '请读取 stock_predict_test 这张表的数据，使用 name 作为主键，基于 series 字段中的时间序列使用 Holt 线性趋势算法做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。预测结果里请明确返回 algorithm_used 和 forecast_horizon。', 2, 1, NOW(), NOW()),
+    (4, 5, '请读取 stock_predict_test 这张表中 name=110200008_407 这一条数据，使用 name 作为主键，基于 series 字段中的时间序列使用移动平均算法做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。预测结果里请明确返回 algorithm_used 和 forecast_horizon。', 3, 1, NOW(), NOW()),
+    (5, 5, '请读取 stock_predict_test 这张表的数据，使用 name 作为主键，基于 series 字段中的时间序列使用加权移动平均算法做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。预测结果里请明确返回 algorithm_used 和 forecast_horizon。', 4, 1, NOW(), NOW()),
+    (6, 5, '请读取 stock_predict_test 这张表的数据，使用 name 作为主键，基于 series 字段中的时间序列使用 Croston 算法做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。预测结果里请明确返回 algorithm_used 和 forecast_horizon。', 5, 1, NOW(), NOW()),
+    (7, 5, '请读取 stock_predict_test 这张表中 name=110109752_408 这一条数据，使用 name 作为主键，基于 series 字段中的时间序列使用 SBA 算法做预测，并将预测结果回写到同一张表的 predict 字段，只更新 predict 这一列。预测结果里请明确返回 algorithm_used 和 forecast_horizon。', 6, 1, NOW(), NOW()),
+    (8, 5, '请分析 stock_predict_test 表中 series 字段的时间序列特征，输出趋势、波动性、间歇性需求判断和推荐算法，但不要写回数据库。', 7, 1, NOW(), NOW())
 ON DUPLICATE KEY UPDATE
     agent_id = VALUES(agent_id),
     question = VALUES(question),
