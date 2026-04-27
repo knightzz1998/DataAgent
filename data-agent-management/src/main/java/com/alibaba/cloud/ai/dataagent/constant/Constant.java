@@ -142,6 +142,8 @@ public final class Constant {
 
 	public static final String PYTHON_ANALYSIS_NODE_OUTPUT = "PYTHON_ANALYSIS_NODE_OUTPUT";
 
+	public static final String PREDICTION_WRITEBACK_RESULT = "PREDICTION_WRITEBACK_RESULT";
+
 	// nl2sql接口预留相关
 	public static final String IS_ONLY_NL2SQL = "IS_ONLY_NL2SQL";
 

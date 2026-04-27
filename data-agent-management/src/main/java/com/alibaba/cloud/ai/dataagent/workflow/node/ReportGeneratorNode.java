@@ -17,6 +17,7 @@ package com.alibaba.cloud.ai.dataagent.workflow.node;
 
 import com.alibaba.cloud.ai.dataagent.dto.planner.ExecutionStep;
 import com.alibaba.cloud.ai.dataagent.dto.planner.Plan;
+import com.alibaba.cloud.ai.dataagent.dto.writeback.PredictionWritebackResult;
 import com.alibaba.cloud.ai.dataagent.entity.UserPromptConfig;
 import com.alibaba.cloud.ai.dataagent.prompt.PromptHelper;
 import com.alibaba.cloud.ai.dataagent.service.llm.LlmService;
@@ -79,6 +80,8 @@ public class ReportGeneratorNode implements NodeAction {
 		@SuppressWarnings("unchecked")
 		HashMap<String, String> executionResults = StateUtil.getObjectValue(state, SQL_EXECUTE_NODE_OUTPUT,
 				HashMap.class, new HashMap<>());
+		PredictionWritebackResult writebackResult = StateUtil.getObjectValue(state, PREDICTION_WRITEBACK_RESULT,
+				PredictionWritebackResult.class, (PredictionWritebackResult) null);
 
 		// Parse plan and get current step
 		Plan plan = converter.convert(plannerNodeOutput);
@@ -98,7 +101,7 @@ public class ReportGeneratorNode implements NodeAction {
 		}
 
 		// Generate report streaming flux
-		Flux<ChatResponse> reportGenerationFlux = generateReport(userInput, plan, executionResults,
+		Flux<ChatResponse> reportGenerationFlux = generateReport(userInput, plan, executionResults, writebackResult,
 				summaryAndRecommendations, agentId);
 
 		TextType reportTextType = TextType.MARK_DOWN;
@@ -142,12 +145,12 @@ public class ReportGeneratorNode implements NodeAction {
 	 * Generates the analysis report.
 	 */
 	private Flux<ChatResponse> generateReport(String userInput, Plan plan, HashMap<String, String> executionResults,
-			String summaryAndRecommendations, Long agentId) {
+			PredictionWritebackResult writebackResult, String summaryAndRecommendations, Long agentId) {
 		// Build user requirements and plan description
 		String userRequirementsAndPlan = buildUserRequirementsAndPlan(userInput, plan);
 
 		// Build analysis steps and data results description
-		String analysisStepsAndData = buildAnalysisStepsAndData(plan, executionResults);
+		String analysisStepsAndData = buildAnalysisStepsAndData(plan, executionResults, writebackResult);
 
 		// Get optimization configs if available (优先按智能体加载)
 		List<UserPromptConfig> optimizationConfigs = promptConfigService.getOptimizationConfigs("report-generator",
@@ -188,9 +191,15 @@ public class ReportGeneratorNode implements NodeAction {
 	/**
 	 * Builds analysis steps and data results description.
 	 */
-	private String buildAnalysisStepsAndData(Plan plan, HashMap<String, String> executionResults) {
+	private String buildAnalysisStepsAndData(Plan plan, HashMap<String, String> executionResults,
+			PredictionWritebackResult writebackResult) {
 		StringBuilder sb = new StringBuilder();
 		sb.append("## 数据执行结果\n");
+
+		if (writebackResult != null && writebackResult.isRequested()) {
+			sb.append("### 数据库回写结果\n");
+			sb.append(writebackResult.getMessage()).append("\n\n");
+		}
 
 		if (executionResults.isEmpty()) {
 			sb.append("暂无执行结果数据\n");

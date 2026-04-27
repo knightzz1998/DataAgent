@@ -1,0 +1,972 @@
+{
+  "template_type": "architecture",
+  "style": 1,
+  "width": 1360,
+  "height": 980,
+  "title": "DataAgent StateGraph 节点流程图",
+  "subtitle": "根据 DataAgentConfiguration 中的 addNode / addEdge / addConditionalEdges 梳理的源码级节点编排图",
+  "containers": [
+    {
+      "x": 50,
+      "y": 110,
+      "width": 1260,
+      "height": 130,
+      "label": "",
+      "side_label": "输入与召回",
+      "side_label_x": 28,
+      "side_label_anchor": "start",
+      "stroke": "#dbe5f1",
+      "fill": "none"
+    },
+    {
+      "x": 50,
+      "y": 270,
+      "width": 1260,
+      "height": 150,
+      "label": "",
+      "side_label": "规划与人工反馈",
+      "side_label_x": 28,
+      "side_label_anchor": "start",
+      "stroke": "#dbe5f1",
+      "fill": "none"
+    },
+    {
+      "x": 50,
+      "y": 450,
+      "width": 1260,
+      "height": 170,
+      "label": "",
+      "side_label": "SQL 执行分支",
+      "side_label_x": 28,
+      "side_label_anchor": "start",
+      "stroke": "#dbe5f1",
+      "fill": "none"
+    },
+    {
+      "x": 50,
+      "y": 650,
+      "width": 1260,
+      "height": 160,
+      "label": "",
+      "side_label": "Python / 报告分支",
+      "side_label_x": 28,
+      "side_label_anchor": "start",
+      "stroke": "#dbe5f1",
+      "fill": "none"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "start",
+      "kind": "terminal",
+      "x": 80,
+      "y": 145,
+      "width": 140,
+      "height": 56,
+      "label": "START",
+      "sublabel": "图入口",
+      "type_label": "起点",
+      "fill": "#eff6ff",
+      "stroke": "#60a5fa"
+    },
+    {
+      "id": "intent",
+      "kind": "double_rect",
+      "x": 250,
+      "y": 140,
+      "width": 160,
+      "height": 66,
+      "label": "IntentRecognitionNode",
+      "type_label": "输入理解",
+      "fill": "#e0f2fe",
+      "stroke": "#0ea5e9"
+    },
+    {
+      "id": "evidence",
+      "kind": "double_rect",
+      "x": 450,
+      "y": 140,
+      "width": 160,
+      "height": 66,
+      "label": "EvidenceRecallNode",
+      "type_label": "证据召回",
+      "fill": "#ecfeff",
+      "stroke": "#06b6d4"
+    },
+    {
+      "id": "enhance",
+      "kind": "double_rect",
+      "x": 650,
+      "y": 140,
+      "width": 160,
+      "height": 66,
+      "label": "QueryEnhanceNode",
+      "type_label": "问题改写",
+      "fill": "#ecfeff",
+      "stroke": "#06b6d4"
+    },
+    {
+      "id": "schema",
+      "kind": "double_rect",
+      "x": 850,
+      "y": 140,
+      "width": 160,
+      "height": 66,
+      "label": "SchemaRecallNode",
+      "type_label": "语义模型召回",
+      "fill": "#ecfeff",
+      "stroke": "#06b6d4"
+    },
+    {
+      "id": "relation",
+      "kind": "double_rect",
+      "x": 1050,
+      "y": 140,
+      "width": 180,
+      "height": 66,
+      "label": "TableRelationNode",
+      "type_label": "表关系推断",
+      "fill": "#ecfeff",
+      "stroke": "#06b6d4"
+    },
+    {
+      "id": "feasible",
+      "kind": "double_rect",
+      "x": 130,
+      "y": 320,
+      "width": 180,
+      "height": 70,
+      "label": "FeasibilityAssessmentNode",
+      "type_label": "可行性判断",
+      "fill": "#dcfce7",
+      "stroke": "#22c55e"
+    },
+    {
+      "id": "planner",
+      "kind": "double_rect",
+      "x": 370,
+      "y": 320,
+      "width": 150,
+      "height": 70,
+      "label": "PlannerNode",
+      "type_label": "规划",
+      "fill": "#dcfce7",
+      "stroke": "#22c55e"
+    },
+    {
+      "id": "plan_exec",
+      "kind": "double_rect",
+      "x": 580,
+      "y": 320,
+      "width": 170,
+      "height": 70,
+      "label": "PlanExecutorNode",
+      "type_label": "校验与调度",
+      "fill": "#dcfce7",
+      "stroke": "#16a34a"
+    },
+    {
+      "id": "human",
+      "kind": "rect",
+      "x": 810,
+      "y": 320,
+      "width": 160,
+      "height": 70,
+      "label": "HumanFeedbackNode",
+      "sublabel": "interruptBefore 触发暂停",
+      "type_label": "人工反馈",
+      "fill": "#fff7ed",
+      "stroke": "#fb923c",
+      "flat": true
+    },
+    {
+      "id": "end_top",
+      "kind": "terminal",
+      "x": 1030,
+      "y": 325,
+      "width": 150,
+      "height": 60,
+      "label": "END",
+      "sublabel": "提前结束 / 最大重试",
+      "type_label": "终态",
+      "fill": "#f3f4f6",
+      "stroke": "#9ca3af"
+    },
+    {
+      "id": "sql_gen",
+      "kind": "double_rect",
+      "x": 120,
+      "y": 500,
+      "width": 170,
+      "height": 70,
+      "label": "SqlGenerateNode",
+      "type_label": "SQL 生成",
+      "fill": "#fef3c7",
+      "stroke": "#f59e0b"
+    },
+    {
+      "id": "semantic",
+      "kind": "double_rect",
+      "x": 360,
+      "y": 500,
+      "width": 190,
+      "height": 70,
+      "label": "SemanticConsistencyNode",
+      "type_label": "语义一致性",
+      "fill": "#fef3c7",
+      "stroke": "#f59e0b"
+    },
+    {
+      "id": "sql_exec",
+      "kind": "double_rect",
+      "x": 620,
+      "y": 500,
+      "width": 160,
+      "height": 70,
+      "label": "SqlExecuteNode",
+      "type_label": "SQL 执行",
+      "fill": "#fef3c7",
+      "stroke": "#f59e0b"
+    },
+    {
+      "id": "sql_back",
+      "kind": "rect",
+      "x": 860,
+      "y": 500,
+      "width": 180,
+      "height": 70,
+      "label": "返回 PlanExecutorNode",
+      "sublabel": "执行成功后继续选步",
+      "type_label": "回流",
+      "fill": "#fff7ed",
+      "stroke": "#fb923c",
+      "flat": true
+    },
+    {
+      "id": "py_gen",
+      "kind": "double_rect",
+      "x": 120,
+      "y": 700,
+      "width": 170,
+      "height": 70,
+      "label": "PythonGenerateNode",
+      "type_label": "代码生成",
+      "fill": "#ede9fe",
+      "stroke": "#8b5cf6"
+    },
+    {
+      "id": "py_exec",
+      "kind": "double_rect",
+      "x": 360,
+      "y": 700,
+      "width": 170,
+      "height": 70,
+      "label": "PythonExecuteNode",
+      "type_label": "执行",
+      "fill": "#ede9fe",
+      "stroke": "#8b5cf6"
+    },
+    {
+      "id": "py_analyze",
+      "kind": "double_rect",
+      "x": 600,
+      "y": 700,
+      "width": 170,
+      "height": 70,
+      "label": "PythonAnalyzeNode",
+      "type_label": "分析",
+      "fill": "#ede9fe",
+      "stroke": "#8b5cf6"
+    },
+    {
+      "id": "report",
+      "kind": "double_rect",
+      "x": 860,
+      "y": 700,
+      "width": 180,
+      "height": 70,
+      "label": "ReportGeneratorNode",
+      "type_label": "报告生成",
+      "fill": "#dbeafe",
+      "stroke": "#3b82f6"
+    },
+    {
+      "id": "end_bottom",
+      "kind": "terminal",
+      "x": 1110,
+      "y": 705,
+      "width": 140,
+      "height": 60,
+      "label": "END",
+      "sublabel": "最终输出",
+      "type_label": "终态",
+      "fill": "#f3f4f6",
+      "stroke": "#9ca3af"
+    }
+  ],
+  "arrows": [
+    {
+      "source": "start",
+      "target": "intent",
+      "flow": "read",
+      "label": "addEdge"
+    },
+    {
+      "source": "intent",
+      "target": "evidence",
+      "flow": "control",
+      "label": "need analysis"
+    },
+    {
+      "source": "intent",
+      "target": "end_top",
+      "flow": "async",
+      "label": "END",
+      "dashed": true,
+      "route_points": [
+        [
+          330,
+          230
+        ],
+        [
+          330,
+          300
+        ],
+        [
+          1105,
+          300
+        ],
+        [
+          1105,
+          325
+        ]
+      ]
+    },
+    {
+      "source": "evidence",
+      "target": "enhance",
+      "flow": "read",
+      "label": "addEdge"
+    },
+    {
+      "source": "enhance",
+      "target": "schema",
+      "flow": "control",
+      "label": "schema recall"
+    },
+    {
+      "source": "enhance",
+      "target": "end_top",
+      "flow": "async",
+      "label": "END",
+      "dashed": true,
+      "route_points": [
+        [
+          730,
+          230
+        ],
+        [
+          730,
+          290
+        ],
+        [
+          1105,
+          290
+        ],
+        [
+          1105,
+          325
+        ]
+      ]
+    },
+    {
+      "source": "schema",
+      "target": "relation",
+      "flow": "control",
+      "label": "table relation"
+    },
+    {
+      "source": "schema",
+      "target": "end_top",
+      "flow": "async",
+      "label": "END",
+      "dashed": true,
+      "route_points": [
+        [
+          930,
+          230
+        ],
+        [
+          930,
+          280
+        ],
+        [
+          1105,
+          280
+        ],
+        [
+          1105,
+          325
+        ]
+      ]
+    },
+    {
+      "source": "relation",
+      "target": "feasible",
+      "flow": "read",
+      "label": "ok",
+      "route_points": [
+        [
+          1140,
+          240
+        ],
+        [
+          1140,
+          300
+        ],
+        [
+          220,
+          300
+        ],
+        [
+          220,
+          320
+        ]
+      ]
+    },
+    {
+      "source": "relation",
+      "target": "relation",
+      "flow": "feedback",
+      "label": "retry",
+      "dashed": true,
+      "route_points": [
+        [
+          1230,
+          173
+        ],
+        [
+          1260,
+          173
+        ],
+        [
+          1260,
+          120
+        ],
+        [
+          1140,
+          120
+        ]
+      ]
+    },
+    {
+      "source": "relation",
+      "target": "end_top",
+      "flow": "async",
+      "label": "END",
+      "dashed": true,
+      "route_points": [
+        [
+          1230,
+          220
+        ],
+        [
+          1230,
+          310
+        ],
+        [
+          1105,
+          310
+        ],
+        [
+          1105,
+          325
+        ]
+      ]
+    },
+    {
+      "source": "feasible",
+      "target": "planner",
+      "flow": "control",
+      "label": "可行"
+    },
+    {
+      "source": "feasible",
+      "target": "end_top",
+      "flow": "async",
+      "label": "END",
+      "dashed": true,
+      "route_points": [
+        [
+          220,
+          390
+        ],
+        [
+          220,
+          430
+        ],
+        [
+          1105,
+          430
+        ],
+        [
+          1105,
+          325
+        ]
+      ]
+    },
+    {
+      "source": "planner",
+      "target": "plan_exec",
+      "flow": "control",
+      "label": "addEdge"
+    },
+    {
+      "source": "plan_exec",
+      "target": "planner",
+      "flow": "feedback",
+      "label": "计划修复",
+      "dashed": true,
+      "route_points": [
+        [
+          665,
+          405
+        ],
+        [
+          665,
+          430
+        ],
+        [
+          445,
+          430
+        ],
+        [
+          445,
+          390
+        ]
+      ]
+    },
+    {
+      "source": "plan_exec",
+      "target": "human",
+      "flow": "control",
+      "label": "human review"
+    },
+    {
+      "source": "plan_exec",
+      "target": "sql_gen",
+      "flow": "control",
+      "label": "SQL 分支",
+      "route_points": [
+        [
+          615,
+          390
+        ],
+        [
+          615,
+          470
+        ],
+        [
+          205,
+          470
+        ],
+        [
+          205,
+          500
+        ]
+      ]
+    },
+    {
+      "source": "plan_exec",
+      "target": "py_gen",
+      "flow": "control",
+      "label": "Python 分支",
+      "route_points": [
+        [
+          560,
+          355
+        ],
+        [
+          560,
+          640
+        ],
+        [
+          205,
+          640
+        ],
+        [
+          205,
+          700
+        ]
+      ],
+      "source_port": "left",
+      "target_port": "top"
+    },
+    {
+      "source": "plan_exec",
+      "target": "report",
+      "flow": "control",
+      "label": "报告分支",
+      "route_points": [
+        [
+          665,
+          430
+        ],
+        [
+          1070,
+          430
+        ],
+        [
+          1070,
+          670
+        ],
+        [
+          950,
+          670
+        ],
+        [
+          950,
+          700
+        ]
+      ],
+      "source_port": "bottom",
+      "target_port": "top"
+    },
+    {
+      "source": "plan_exec",
+      "target": "end_top",
+      "flow": "async",
+      "label": "END",
+      "dashed": true,
+      "route_points": [
+        [
+          665,
+          300
+        ],
+        [
+          1105,
+          300
+        ],
+        [
+          1105,
+          325
+        ]
+      ],
+      "source_port": "top",
+      "target_port": "top"
+    },
+    {
+      "source": "human",
+      "target": "plan_exec",
+      "flow": "read",
+      "label": "approve",
+      "route_points": [
+        [
+          890,
+          390
+        ],
+        [
+          890,
+          420
+        ],
+        [
+          665,
+          420
+        ],
+        [
+          665,
+          390
+        ]
+      ]
+    },
+    {
+      "source": "human",
+      "target": "planner",
+      "flow": "feedback",
+      "label": "reject",
+      "dashed": true,
+      "route_points": [
+        [
+          890,
+          300
+        ],
+        [
+          445,
+          300
+        ],
+        [
+          445,
+          320
+        ]
+      ],
+      "source_port": "top",
+      "target_port": "top"
+    },
+    {
+      "source": "human",
+      "target": "end_top",
+      "flow": "async",
+      "label": "END",
+      "dashed": true,
+      "route_points": [
+        [
+          970,
+          355
+        ],
+        [
+          1030,
+          355
+        ]
+      ]
+    },
+    {
+      "source": "sql_gen",
+      "target": "semantic",
+      "flow": "control",
+      "label": "next"
+    },
+    {
+      "source": "sql_gen",
+      "target": "sql_gen",
+      "flow": "feedback",
+      "label": "regen",
+      "dashed": true,
+      "route_points": [
+        [
+          290,
+          535
+        ],
+        [
+          320,
+          535
+        ],
+        [
+          320,
+          470
+        ],
+        [
+          205,
+          470
+        ]
+      ]
+    },
+    {
+      "source": "sql_gen",
+      "target": "end_top",
+      "flow": "async",
+      "label": "END",
+      "dashed": true,
+      "route_points": [
+        [
+          80,
+          535
+        ],
+        [
+          80,
+          850
+        ],
+        [
+          1105,
+          850
+        ],
+        [
+          1105,
+          385
+        ]
+      ],
+      "source_port": "left",
+      "target_port": "bottom"
+    },
+    {
+      "source": "semantic",
+      "target": "sql_exec",
+      "flow": "control",
+      "label": "一致通过"
+    },
+    {
+      "source": "semantic",
+      "target": "sql_gen",
+      "flow": "feedback",
+      "label": "语义回退",
+      "dashed": true,
+      "route_points": [
+        [
+          455,
+          570
+        ],
+        [
+          455,
+          600
+        ],
+        [
+          205,
+          600
+        ],
+        [
+          205,
+          570
+        ]
+      ]
+    },
+    {
+      "source": "sql_exec",
+      "target": "sql_back",
+      "flow": "write",
+      "label": "执行成功"
+    },
+    {
+      "source": "sql_exec",
+      "target": "sql_gen",
+      "flow": "feedback",
+      "label": "执行失败重试",
+      "dashed": true,
+      "route_points": [
+        [
+          700,
+          570
+        ],
+        [
+          700,
+          610
+        ],
+        [
+          205,
+          610
+        ],
+        [
+          205,
+          570
+        ]
+      ]
+    },
+    {
+      "source": "sql_back",
+      "target": "plan_exec",
+      "flow": "read",
+      "label": "返回选步",
+      "route_points": [
+        [
+          950,
+          500
+        ],
+        [
+          950,
+          470
+        ],
+        [
+          665,
+          470
+        ],
+        [
+          665,
+          390
+        ]
+      ]
+    },
+    {
+      "source": "py_gen",
+      "target": "py_exec",
+      "flow": "control",
+      "label": "addEdge"
+    },
+    {
+      "source": "py_exec",
+      "target": "py_analyze",
+      "flow": "control",
+      "label": "执行成功"
+    },
+    {
+      "source": "py_exec",
+      "target": "py_gen",
+      "flow": "feedback",
+      "label": "失败重试",
+      "dashed": true
+    },
+    {
+      "source": "py_exec",
+      "target": "end_bottom",
+      "flow": "async",
+      "label": "END",
+      "dashed": true,
+      "route_points": [
+        [
+          445,
+          770
+        ],
+        [
+          445,
+          850
+        ],
+        [
+          1180,
+          850
+        ],
+        [
+          1180,
+          705
+        ]
+      ]
+    },
+    {
+      "source": "py_analyze",
+      "target": "plan_exec",
+      "flow": "read",
+      "label": "返回选步",
+      "route_points": [
+        [
+          820,
+          735
+        ],
+        [
+          820,
+          430
+        ],
+        [
+          665,
+          430
+        ],
+        [
+          665,
+          390
+        ]
+      ],
+      "source_port": "right",
+      "target_port": "bottom"
+    },
+    {
+      "source": "report",
+      "target": "end_bottom",
+      "flow": "control",
+      "label": "完成输出"
+    }
+  ],
+  "legend": [
+    {
+      "flow": "read",
+      "label": "状态回流 / 继续调度"
+    },
+    {
+      "flow": "control",
+      "label": "正常前进边"
+    },
+    {
+      "flow": "write",
+      "label": "成功结果产出"
+    },
+    {
+      "flow": "feedback",
+      "label": "重试 / 驳回 / 回退"
+    },
+    {
+      "flow": "async",
+      "label": "END 条件终止"
+    }
+  ],
+  "legend_position": "bottom-left",
+  "legend_box": true,
+  "legend_box_fill": "#ffffff",
+  "legend_box_opacity": 0.92,
+  "legend_x": 82,
+  "legend_y": 900,
+  "footer": "来源：DataAgentConfiguration.java addNode/addConditionalEdges"
+}

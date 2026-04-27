@@ -32,15 +32,18 @@
       </div>
 
       <div v-else class="questions-list">
-        <div
+        <el-tooltip
           v-for="question in activeQuestions"
           :key="question.id"
-          class="question-item"
-          @click="handleQuestionClick(question)"
+          :content="question.question"
+          placement="top"
+          effect="dark"
         >
-          <span class="question-text">{{ question.question }}</span>
-          <el-icon class="question-arrow"><ArrowRight /></el-icon>
-        </div>
+          <div class="question-item" @click="handleQuestionClick(question)">
+            <span class="question-text">{{ question.question }}</span>
+            <el-icon class="question-arrow"><ArrowRight /></el-icon>
+          </div>
+        </el-tooltip>
       </div>
     </div>
   </div>
@@ -176,6 +179,7 @@
     align-items: center;
     gap: 6px;
     padding: 6px 12px;
+    min-height: 44px;
     background: #f8f9fa;
     border: 1px solid #e8e8e8;
     border-radius: 6px;
@@ -200,8 +204,11 @@
     color: #303133;
     line-height: 1.4;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    word-break: break-all;
   }
 
   .question-item:hover .question-text {

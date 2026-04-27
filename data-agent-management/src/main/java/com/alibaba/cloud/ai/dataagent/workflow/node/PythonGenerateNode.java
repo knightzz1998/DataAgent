@@ -25,6 +25,7 @@ import com.alibaba.cloud.ai.graph.streaming.StreamingOutput;
 import com.alibaba.cloud.ai.dataagent.dto.planner.ExecutionStep;
 import com.alibaba.cloud.ai.dataagent.prompt.PromptConstant;
 import com.alibaba.cloud.ai.dataagent.service.llm.LlmService;
+import com.alibaba.cloud.ai.dataagent.service.writeback.PredictionWritebackService;
 import com.alibaba.cloud.ai.dataagent.util.ChatResponseUtil;
 import com.alibaba.cloud.ai.dataagent.util.FluxUtil;
 import com.alibaba.cloud.ai.dataagent.util.MarkdownParserUtil;
@@ -61,9 +62,13 @@ public class PythonGenerateNode implements NodeAction {
 
 	private final LlmService llmService;
 
-	public PythonGenerateNode(CodeExecutorProperties codeExecutorProperties, LlmService llmService) {
+	private final PredictionWritebackService predictionWritebackService;
+
+	public PythonGenerateNode(CodeExecutorProperties codeExecutorProperties, LlmService llmService,
+			PredictionWritebackService predictionWritebackService) {
 		this.codeExecutorProperties = codeExecutorProperties;
 		this.llmService = llmService;
+		this.predictionWritebackService = predictionWritebackService;
 		this.objectMapper = new ObjectMapper().setSerializationInclusion(JsonInclude.Include.NON_NULL);
 	}
 
@@ -78,6 +83,7 @@ public class PythonGenerateNode implements NodeAction {
 		int triesCount = StateUtil.getObjectValue(state, PYTHON_TRIES_COUNT, Integer.class, 0);
 
 		String userPrompt = StateUtil.getCanonicalQuery(state);
+		String originalInput = StateUtil.getStringValue(state, INPUT_KEY, userPrompt);
 		if (!codeRunSuccess) {
 			// Last generated Python code failed to run, inform AI model of this
 			// information
@@ -94,6 +100,16 @@ public class PythonGenerateNode implements NodeAction {
 					%s
 					```
 					""", lastCode, lastError);
+		}
+
+		// 步骤1：预测问题统一补充算法白名单与回退规则，提升指定算法场景的稳定性。
+		if (predictionWritebackService.hasPredictionIntent(originalInput, userPrompt)) {
+			userPrompt += predictionWritebackService.buildForecastAlgorithmPromptSupplement(originalInput);
+		}
+
+		// 步骤1：识别是否存在数据库回写诉求，并补充更明确的生成约束。
+		if (predictionWritebackService.hasWritebackIntent(originalInput, userPrompt)) {
+			userPrompt += predictionWritebackService.buildWritebackPromptSupplement(originalInput, schemaDTO);
 		}
 
 		ExecutionStep executionStep = PlanProcessUtil.getCurrentExecutionStep(state);

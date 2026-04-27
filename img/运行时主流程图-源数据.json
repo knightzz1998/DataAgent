@@ -1,0 +1,795 @@
+{
+  "template_type": "architecture",
+  "style": 1,
+  "width": 1320,
+  "height": 1120,
+  "title": "DataAgent 运行时主流程图",
+  "subtitle": "根据 docs/ARCHITECTURE.md 的运行时主流程整理：检索增强、规划校验、人工反馈、SQL/Python 执行与报告输出",
+  "containers": [
+    {
+      "x": 50,
+      "y": 110,
+      "width": 1220,
+      "height": 180,
+      "label": "",
+      "side_label": "输入与检索阶段",
+      "side_label_x": 28,
+      "side_label_anchor": "start",
+      "stroke": "#dbe5f1",
+      "fill": "none"
+    },
+    {
+      "x": 50,
+      "y": 320,
+      "width": 1220,
+      "height": 170,
+      "label": "",
+      "side_label": "规划与校验阶段",
+      "side_label_x": 28,
+      "side_label_anchor": "start",
+      "stroke": "#dbe5f1",
+      "fill": "none"
+    },
+    {
+      "x": 50,
+      "y": 520,
+      "width": 1220,
+      "height": 260,
+      "label": "",
+      "side_label": "执行分支阶段",
+      "side_label_x": 28,
+      "side_label_anchor": "start",
+      "stroke": "#dbe5f1",
+      "fill": "none"
+    },
+    {
+      "x": 50,
+      "y": 810,
+      "width": 1220,
+      "height": 200,
+      "label": "",
+      "side_label": "汇总输出阶段",
+      "side_label_x": 28,
+      "side_label_anchor": "start",
+      "stroke": "#dbe5f1",
+      "fill": "none"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "start",
+      "kind": "terminal",
+      "x": 90,
+      "y": 150,
+      "width": 170,
+      "height": 58,
+      "label": "开始请求",
+      "sublabel": "GraphController / GraphServiceImpl",
+      "type_label": "入口",
+      "fill": "#eff6ff",
+      "stroke": "#60a5fa"
+    },
+    {
+      "id": "context",
+      "kind": "rect",
+      "x": 310,
+      "y": 150,
+      "width": 180,
+      "height": 58,
+      "label": "构建多轮上下文",
+      "sublabel": "MultiTurnContextManager",
+      "type_label": "上下文",
+      "fill": "#fef9c3",
+      "stroke": "#eab308",
+      "flat": true
+    },
+    {
+      "id": "intent",
+      "kind": "double_rect",
+      "x": 540,
+      "y": 146,
+      "width": 180,
+      "height": 66,
+      "label": "意图识别",
+      "sublabel": "IntentRecognitionNode",
+      "type_label": "输入理解",
+      "fill": "#e0f2fe",
+      "stroke": "#0ea5e9"
+    },
+    {
+      "id": "recall",
+      "kind": "double_rect",
+      "x": 770,
+      "y": 138,
+      "width": 220,
+      "height": 82,
+      "label": "检索增强链路",
+      "sublabel": "EvidenceRecall → QueryEnhance → SchemaRecall → TableRelation",
+      "type_label": "召回增强",
+      "fill": "#ecfeff",
+      "stroke": "#06b6d4"
+    },
+    {
+      "id": "feasible",
+      "kind": "double_rect",
+      "x": 1040,
+      "y": 146,
+      "width": 180,
+      "height": 66,
+      "label": "可行性评估",
+      "sublabel": "FeasibilityAssessmentNode",
+      "type_label": "前置判断",
+      "fill": "#dcfce7",
+      "stroke": "#22c55e"
+    },
+    {
+      "id": "planner",
+      "kind": "double_rect",
+      "x": 190,
+      "y": 365,
+      "width": 190,
+      "height": 70,
+      "label": "生成执行计划",
+      "sublabel": "PlannerNode",
+      "type_label": "规划",
+      "fill": "#dcfce7",
+      "stroke": "#22c55e"
+    },
+    {
+      "id": "plan_exec",
+      "kind": "double_rect",
+      "x": 430,
+      "y": 365,
+      "width": 210,
+      "height": 70,
+      "label": "计划校验与选步",
+      "sublabel": "PlanExecutorNode",
+      "type_label": "计划执行器",
+      "fill": "#dcfce7",
+      "stroke": "#16a34a"
+    },
+    {
+      "id": "human",
+      "kind": "rect",
+      "x": 690,
+      "y": 365,
+      "width": 190,
+      "height": 70,
+      "label": "人工反馈",
+      "sublabel": "HumanFeedbackNode\n可通过 threadId 恢复",
+      "type_label": "人工审核",
+      "fill": "#fff7ed",
+      "stroke": "#fb923c",
+      "flat": true
+    },
+    {
+      "id": "step_select",
+      "kind": "rect",
+      "x": 930,
+      "y": 365,
+      "width": 200,
+      "height": 70,
+      "label": "选择下一步执行",
+      "sublabel": "SQL / Python / Report",
+      "type_label": "分支决策",
+      "fill": "#f3f4f6",
+      "stroke": "#9ca3af",
+      "flat": true
+    },
+    {
+      "id": "sql",
+      "kind": "double_rect",
+      "x": 120,
+      "y": 600,
+      "width": 220,
+      "height": 76,
+      "label": "SQL 分支",
+      "sublabel": "SqlGenerate → SemanticConsistency → SqlExecute",
+      "type_label": "结构化分析",
+      "fill": "#fef3c7",
+      "stroke": "#f59e0b"
+    },
+    {
+      "id": "sql_store",
+      "kind": "document",
+      "x": 155,
+      "y": 710,
+      "width": 150,
+      "height": 64,
+      "label": "保存 SQL 结果",
+      "sublabel": "供后续步骤复用",
+      "type_label": "中间结果",
+      "fill": "#fff7ed",
+      "stroke": "#fb923c"
+    },
+    {
+      "id": "python",
+      "kind": "double_rect",
+      "x": 550,
+      "y": 600,
+      "width": 220,
+      "height": 76,
+      "label": "Python 分支",
+      "sublabel": "PythonGenerate → Execute → Analyze",
+      "type_label": "深度分析",
+      "fill": "#ede9fe",
+      "stroke": "#8b5cf6"
+    },
+    {
+      "id": "py_store",
+      "kind": "document",
+      "x": 585,
+      "y": 710,
+      "width": 150,
+      "height": 64,
+      "label": "保存分析结果",
+      "sublabel": "图表 / 统计结论",
+      "type_label": "中间结果",
+      "fill": "#f5f3ff",
+      "stroke": "#a78bfa"
+    },
+    {
+      "id": "report",
+      "kind": "double_rect",
+      "x": 980,
+      "y": 620,
+      "width": 180,
+      "height": 76,
+      "label": "报告分支",
+      "sublabel": "ReportGeneratorNode",
+      "type_label": "输出整理",
+      "fill": "#dbeafe",
+      "stroke": "#3b82f6"
+    },
+    {
+      "id": "output",
+      "kind": "terminal",
+      "x": 500,
+      "y": 880,
+      "width": 220,
+      "height": 64,
+      "label": "输出结果",
+      "sublabel": "SSE 流 / NL2SQL 结果 / HTML 报告",
+      "type_label": "响应",
+      "fill": "#ecfeff",
+      "stroke": "#06b6d4"
+    },
+    {
+      "id": "end",
+      "kind": "terminal",
+      "x": 780,
+      "y": 880,
+      "width": 170,
+      "height": 64,
+      "label": "结束",
+      "sublabel": "成功 / 中止 / 不可行",
+      "type_label": "终态",
+      "fill": "#f3f4f6",
+      "stroke": "#9ca3af"
+    }
+  ],
+  "arrows": [
+    {
+      "source": "start",
+      "target": "context",
+      "flow": "read",
+      "label": "接收请求"
+    },
+    {
+      "source": "context",
+      "target": "intent",
+      "flow": "read",
+      "label": "注入上下文"
+    },
+    {
+      "source": "intent",
+      "target": "recall",
+      "flow": "control",
+      "label": "需要分析"
+    },
+    {
+      "source": "intent",
+      "target": "end",
+      "flow": "async",
+      "label": "无需分析",
+      "dashed": true,
+      "route_points": [
+        [
+          630,
+          110
+        ],
+        [
+          1260,
+          110
+        ],
+        [
+          1260,
+          840
+        ],
+        [
+          865,
+          840
+        ],
+        [
+          865,
+          880
+        ]
+      ],
+      "source_port": "top",
+      "target_port": "top"
+    },
+    {
+      "source": "recall",
+      "target": "feasible",
+      "flow": "read",
+      "label": "关系校验后"
+    },
+    {
+      "source": "recall",
+      "target": "recall",
+      "flow": "feedback",
+      "label": "关系重试",
+      "dashed": true,
+      "route_points": [
+        [
+          990,
+          220
+        ],
+        [
+          1015,
+          220
+        ],
+        [
+          1015,
+          138
+        ],
+        [
+          880,
+          138
+        ]
+      ]
+    },
+    {
+      "source": "feasible",
+      "target": "planner",
+      "flow": "control",
+      "label": "可执行",
+      "route_points": [
+        [
+          1130,
+          246
+        ],
+        [
+          1130,
+          300
+        ],
+        [
+          285,
+          300
+        ],
+        [
+          285,
+          365
+        ]
+      ]
+    },
+    {
+      "source": "feasible",
+      "target": "end",
+      "flow": "async",
+      "label": "不可行",
+      "dashed": true,
+      "route_points": [
+        [
+          1220,
+          220
+        ],
+        [
+          1220,
+          840
+        ],
+        [
+          865,
+          840
+        ],
+        [
+          865,
+          880
+        ]
+      ]
+    },
+    {
+      "source": "planner",
+      "target": "plan_exec",
+      "flow": "control",
+      "label": "提交计划"
+    },
+    {
+      "source": "plan_exec",
+      "target": "planner",
+      "flow": "feedback",
+      "label": "校验失败",
+      "dashed": true,
+      "route_points": [
+        [
+          535,
+          450
+        ],
+        [
+          535,
+          470
+        ],
+        [
+          285,
+          470
+        ],
+        [
+          285,
+          435
+        ]
+      ]
+    },
+    {
+      "source": "plan_exec",
+      "target": "human",
+      "flow": "control",
+      "label": "需人工审核"
+    },
+    {
+      "source": "plan_exec",
+      "target": "step_select",
+      "flow": "read",
+      "label": "直接执行",
+      "route_points": [
+        [
+          535,
+          450
+        ],
+        [
+          535,
+          470
+        ],
+        [
+          1030,
+          470
+        ],
+        [
+          1030,
+          365
+        ]
+      ]
+    },
+    {
+      "source": "human",
+      "target": "step_select",
+      "flow": "read",
+      "label": "审核通过",
+      "route_points": [
+        [
+          785,
+          450
+        ],
+        [
+          785,
+          470
+        ],
+        [
+          1030,
+          470
+        ],
+        [
+          1030,
+          365
+        ]
+      ]
+    },
+    {
+      "source": "human",
+      "target": "planner",
+      "flow": "feedback",
+      "label": "审核驳回",
+      "dashed": true,
+      "route_points": [
+        [
+          785,
+          300
+        ],
+        [
+          285,
+          300
+        ],
+        [
+          285,
+          365
+        ]
+      ],
+      "source_port": "top",
+      "target_port": "top"
+    },
+    {
+      "source": "step_select",
+      "target": "sql",
+      "flow": "control",
+      "label": "SQL 步骤",
+      "route_points": [
+        [
+          980,
+          435
+        ],
+        [
+          980,
+          560
+        ],
+        [
+          230,
+          560
+        ],
+        [
+          230,
+          600
+        ]
+      ]
+    },
+    {
+      "source": "step_select",
+      "target": "python",
+      "flow": "control",
+      "label": "Python 步骤",
+      "route_points": [
+        [
+          1030,
+          435
+        ],
+        [
+          1030,
+          560
+        ],
+        [
+          660,
+          560
+        ],
+        [
+          660,
+          600
+        ]
+      ]
+    },
+    {
+      "source": "step_select",
+      "target": "report",
+      "flow": "control",
+      "label": "报告步骤",
+      "route_points": [
+        [
+          1080,
+          435
+        ],
+        [
+          1080,
+          560
+        ],
+        [
+          1070,
+          560
+        ],
+        [
+          1070,
+          620
+        ]
+      ]
+    },
+    {
+      "source": "sql",
+      "target": "sql_store",
+      "flow": "write",
+      "label": "执行成功"
+    },
+    {
+      "source": "sql_store",
+      "target": "step_select",
+      "flow": "read",
+      "label": "继续下一步",
+      "route_points": [
+        [
+          230,
+          774
+        ],
+        [
+          230,
+          800
+        ],
+        [
+          1210,
+          800
+        ],
+        [
+          1210,
+          400
+        ],
+        [
+          1030,
+          400
+        ],
+        [
+          1030,
+          365
+        ]
+      ]
+    },
+    {
+      "source": "sql",
+      "target": "sql",
+      "flow": "feedback",
+      "label": "语义/执行重试",
+      "dashed": true,
+      "route_points": [
+        [
+          340,
+          638
+        ],
+        [
+          370,
+          638
+        ],
+        [
+          370,
+          560
+        ],
+        [
+          230,
+          560
+        ]
+      ]
+    },
+    {
+      "source": "python",
+      "target": "py_store",
+      "flow": "write",
+      "label": "分析完成"
+    },
+    {
+      "source": "py_store",
+      "target": "step_select",
+      "flow": "read",
+      "label": "继续下一步",
+      "route_points": [
+        [
+          660,
+          774
+        ],
+        [
+          660,
+          790
+        ],
+        [
+          1210,
+          790
+        ],
+        [
+          1210,
+          400
+        ],
+        [
+          1030,
+          400
+        ],
+        [
+          1030,
+          365
+        ]
+      ]
+    },
+    {
+      "source": "python",
+      "target": "python",
+      "flow": "feedback",
+      "label": "执行失败重试",
+      "dashed": true,
+      "route_points": [
+        [
+          770,
+          638
+        ],
+        [
+          800,
+          638
+        ],
+        [
+          800,
+          560
+        ],
+        [
+          660,
+          560
+        ]
+      ]
+    },
+    {
+      "source": "report",
+      "target": "output",
+      "flow": "read",
+      "label": "生成报告",
+      "route_points": [
+        [
+          1070,
+          696
+        ],
+        [
+          1070,
+          840
+        ],
+        [
+          610,
+          840
+        ],
+        [
+          610,
+          880
+        ]
+      ]
+    },
+    {
+      "source": "step_select",
+      "target": "output",
+      "flow": "read",
+      "label": "无报告直接输出",
+      "route_points": [
+        [
+          1130,
+          400
+        ],
+        [
+          1230,
+          400
+        ],
+        [
+          1230,
+          830
+        ],
+        [
+          610,
+          830
+        ],
+        [
+          610,
+          880
+        ]
+      ]
+    },
+    {
+      "source": "output",
+      "target": "end",
+      "flow": "control",
+      "label": "完成响应"
+    }
+  ],
+  "legend": [
+    {
+      "flow": "read",
+      "label": "主执行与结果回流"
+    },
+    {
+      "flow": "control",
+      "label": "计划控制与分支选择"
+    },
+    {
+      "flow": "write",
+      "label": "中间结果沉淀"
+    },
+    {
+      "flow": "feedback",
+      "label": "重试 / 驳回 / 回退"
+    },
+    {
+      "flow": "async",
+      "label": "提前结束路径"
+    }
+  ],
+  "legend_position": "bottom-left",
+  "legend_box": true,
+  "legend_box_fill": "#ffffff",
+  "legend_box_opacity": 0.92,
+  "legend_x": 86,
+  "legend_y": 1040,
+  "footer": "来源：docs/ARCHITECTURE.md 运行时主流程"
+}
