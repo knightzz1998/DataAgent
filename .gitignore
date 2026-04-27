@@ -59,3 +59,4 @@ modified_mcp_config.json
 uploads/*
 vectorstore/*
 .java-version
+scripts/管理端配置全量导出.sql

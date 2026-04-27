@@ -33,6 +33,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -54,9 +55,32 @@ import org.springframework.util.CollectionUtils;
 @AllArgsConstructor
 public class PredictionWritebackService {
 
-	private static final int MAX_WRITEBACK_ROW_COUNT = 500;
+	private static final int WRITEBACK_BATCH_SIZE = 500;
 
 	private static final Pattern SAFE_IDENTIFIER_PATTERN = Pattern.compile("^[\\p{L}\\p{N}_$]+$");
+
+	private static final Pattern DECLARED_PRIMARY_KEY_PATTERN = Pattern
+		.compile("(?:使用|用)([\\p{L}\\p{N}_$]+)作为主键");
+
+	private static final Pattern DECLARED_MATCH_KEY_PATTERN = Pattern
+		.compile("(?:按|按照)([\\p{L}\\p{N}_$]+)(?:字段)?(?:匹配|更新|定位)");
+
+	private static final String DEFAULT_FORECAST_ALGORITHM = "简单指数平滑";
+
+	private static final String DEFAULT_TREND_FORECAST_ALGORITHM = "Holt 线性趋势";
+
+	private static final String DEFAULT_INTERMITTENT_FORECAST_ALGORITHM = "Croston 或 SBA";
+
+	private static final List<ForecastAlgorithmDescriptor> SUPPORTED_FORECAST_ALGORITHMS = List.of(
+			new ForecastAlgorithmDescriptor("移动平均", List.of("移动平均", "moving average")),
+			new ForecastAlgorithmDescriptor("加权移动平均", List.of("加权移动平均", "weighted moving average")),
+			new ForecastAlgorithmDescriptor("简单指数平滑", List.of("简单指数平滑", "指数平滑", "single exponential smoothing")),
+			new ForecastAlgorithmDescriptor("Holt 线性趋势", List.of("holt", "holt线性趋势", "holt trend", "线性趋势法")),
+			new ForecastAlgorithmDescriptor("Croston", List.of("croston")),
+			new ForecastAlgorithmDescriptor("SBA", List.of("sba")));
+
+	private static final List<String> UNSUPPORTED_FORECAST_ALGORITHMS = List.of("arima", "sarima", "prophet", "lstm",
+			"gru", "transformer", "tft", "n-beats", "nbeats");
 
 	private final AgentDatasourceService agentDatasourceService;
 
@@ -95,6 +119,106 @@ public class PredictionWritebackService {
 	}
 
 	/**
+	 * 判断当前问题是否存在预测诉求。
+	 * @param queries 用户问题文本列表
+	 * @return 是否包含预测意图
+	 */
+	public boolean hasPredictionIntent(String... queries) {
+		if (queries == null || queries.length == 0) {
+			return false;
+		}
+		for (String query : queries) {
+			if (StringUtils.isBlank(query)) {
+				continue;
+			}
+			String normalizedQuery = query.replace(" ", "");
+			if (normalizedQuery.contains("预测") || normalizedQuery.contains("forecast")
+					|| normalizedQuery.contains("时间序列")) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * 判断当前请求是否应直接进入数据分析流程。
+	 * @param originalQuery 用户原始问题
+	 * @param canonicalQuery 规范化问题
+	 * @param schemaDTO 当前召回的表结构
+	 * @return 是否跳过可行性大模型判断
+	 */
+	public boolean shouldBypassFeasibilityAssessment(String originalQuery, String canonicalQuery, SchemaDTO schemaDTO) {
+		// 步骤1：必须同时具备预测与回写诉求，避免误放行普通分析请求。
+		if (!hasPredictionIntent(originalQuery, canonicalQuery) || !hasWritebackIntent(originalQuery, canonicalQuery)) {
+			return false;
+		}
+
+		// 步骤2：必须召回到可用表结构，且请求中能定位表或当前上下文仅剩一张候选表。
+		if (schemaDTO == null || CollectionUtils.isEmpty(schemaDTO.getTable())) {
+			return false;
+		}
+		if (schemaDTO.getTable().size() == 1) {
+			return true;
+		}
+		String normalizedQuery = StringUtils.defaultIfBlank(originalQuery, canonicalQuery).replace(" ", "")
+			.toLowerCase(Locale.ROOT);
+		return schemaDTO.getTable()
+			.stream()
+			.map(TableDTO::getName)
+			.filter(StringUtils::isNotBlank)
+			.map(tableName -> tableName.toLowerCase(Locale.ROOT))
+			.anyMatch(normalizedQuery::contains);
+	}
+
+	/**
+	 * 构建直接进入数据分析流程的固定评估结果。
+	 * @param canonicalQuery 规范化问题
+	 * @return 评估结果文本
+	 */
+	public String buildDirectAnalysisAssessmentResult(String canonicalQuery) {
+		return """
+				【需求类型】：《数据分析》
+				【语种类型】：《中文》
+				【需求内容】：%s
+				""".formatted(StringUtils.defaultIfBlank(canonicalQuery, "请执行当前预测分析请求"));
+	}
+
+	/**
+	 * 构建库存预测算法补充要求。
+	 * @param originalQuery 用户原始问题
+	 * @return 算法补充要求
+	 */
+	public String buildForecastAlgorithmPromptSupplement(String originalQuery) {
+		String normalizedQuery = normalizeQuery(originalQuery);
+		String supportedAlgorithm = extractSupportedForecastAlgorithm(normalizedQuery);
+		Set<String> unsupportedAlgorithms = extractUnsupportedForecastAlgorithms(normalizedQuery);
+		boolean intermittentDemandHint = hasIntermittentDemandHint(normalizedQuery);
+		String preferredAlgorithmText = StringUtils.defaultIfBlank(supportedAlgorithm, "未显式指定");
+		String unsupportedAlgorithmText = CollectionUtils.isEmpty(unsupportedAlgorithms) ? "无"
+				: String.join("、", unsupportedAlgorithms);
+		String intermittentDemandText = intermittentDemandHint ? "用户已明确提到间歇性需求或大量 0 值。"
+				: "用户未明确提到间歇性需求。";
+		return """
+				\n【库存预测算法补充要求】\n
+				用户原始诉求：%s\n
+				当前受控支持算法白名单：移动平均、加权移动平均、简单指数平滑、Holt 线性趋势、Croston、SBA。\n
+				用户显式指定的受控算法偏好：%s\n
+				用户提到但当前未纳入受控支持范围的算法：%s\n
+				%s\n
+				你必须遵守以下要求：\n
+				1. 如果用户显式指定且命中白名单，执行计划和 Python 实现必须优先按该算法执行，并在最终 JSON 中返回 `algorithm_used`。\n
+				2. 如果用户指定的算法不在白名单中，不要直接拒绝，应保留该偏好说明，并回退到最接近的受控算法，同时在最终 JSON 中返回 `fallback_reason`。\n
+				3. 如果用户没有显式指定算法，默认优先使用 %s；若序列存在明显趋势，可优先使用 %s；若用户明确提到间歇性需求或后续数据判断大量 0 值，应优先使用 %s。\n
+				4. 预测任务最终 JSON 除原有分析结果外，必须额外返回 `algorithm_used`、`forecast_horizon`；若发生回退，必须返回 `fallback_reason`。\n
+				5. 禁止使用需要额外训练流程、额外安装依赖或当前白名单之外的复杂算法作为默认实现。\n
+				6. Python 实现必须优先使用标准库纯 Python 写法，禁止依赖 pandas、numpy、scipy、statsmodels 等当前运行环境未内置保证可用的第三方库。\n
+				"""
+			.formatted(StringUtils.defaultIfBlank(originalQuery, "未提供原始问题"), preferredAlgorithmText,
+					unsupportedAlgorithmText, intermittentDemandText, DEFAULT_FORECAST_ALGORITHM,
+					DEFAULT_TREND_FORECAST_ALGORITHM, DEFAULT_INTERMITTENT_FORECAST_ALGORITHM);
+	}
+
+	/**
 	 * 构建 Planner 阶段的回写补充要求。
 	 * @param originalQuery 用户原始问题
 	 * @param schemaDTO 当前可用表结构
@@ -105,6 +229,7 @@ public class PredictionWritebackService {
 				\n【数据库回写规划补充要求】\n
 				用户原始诉求：%s\n
 				本次数据库回写仅支持：同表、按主键、更新单个结果字段。\n
+				%s
 				你制定执行计划时必须满足以下要求：\n
 				1. 只允许规划写回当前分析来源的同一张表，禁止跨表写回、禁止 upsert、禁止插入新记录。\n
 				2. 在生成预测结果前，相关 SQL 步骤必须保留目标表完整主键列，确保 Python 阶段能够逐行定位原表记录。\n
@@ -113,7 +238,8 @@ public class PredictionWritebackService {
 				5. 最终计划仍需保留报告输出步骤，但不要把数据库写回替代为自由 SQL 更新。\n
 				当前可回写表及主键信息如下：\n
 				%s\n
-				""".formatted(StringUtils.defaultIfBlank(originalQuery, "未提供原始问题"), buildTableSummary(schemaDTO));
+				""".formatted(StringUtils.defaultIfBlank(originalQuery, "未提供原始问题"),
+					buildDeclaredMatchColumnPrompt(originalQuery), buildTableSummary(schemaDTO));
 	}
 
 	/**
@@ -127,6 +253,7 @@ public class PredictionWritebackService {
 				\n【数据库回写补充要求】\n
 				用户原始诉求：%s\n
 				本次仅支持：同表、按主键、更新单个结果字段。\n
+				%s
 				用户明确要求将预测结果写回数据库时，你最终输出的 JSON 顶层必须包含 `writeback_plan` 字段。\n
 				`writeback_plan` 必须使用如下结构：\n
 				{\n
@@ -150,7 +277,8 @@ public class PredictionWritebackService {
 				6. 普通分析结果仍然保留在原有 JSON 字段中，不要只返回 `writeback_plan`。\n
 				当前可回写表及主键信息如下：\n
 				%s\n
-				""".formatted(StringUtils.defaultIfBlank(originalQuery, "未提供原始问题"), buildTableSummary(schemaDTO));
+				""".formatted(StringUtils.defaultIfBlank(originalQuery, "未提供原始问题"),
+					buildDeclaredMatchColumnPrompt(originalQuery), buildTableSummary(schemaDTO));
 	}
 
 	/**
@@ -172,7 +300,7 @@ public class PredictionWritebackService {
 		try {
 			PredictionWritebackPlan writebackPlan = parseWritebackPlan(pythonOutput);
 			SchemaDTO availableSchema = ensureSchema(agentId, schemaDTO);
-			validateWritebackPlan(availableSchema, writebackPlan);
+			validateWritebackPlan(availableSchema, writebackPlan, userQuery);
 			return executeWriteback(agentId, availableSchema, writebackPlan);
 		}
 		catch (IllegalArgumentException e) {
@@ -197,7 +325,7 @@ public class PredictionWritebackService {
 		}
 		try {
 			SchemaDTO schemaDTO = ensureSchema(agentId, null);
-			validateWritebackPlan(schemaDTO, writebackPlan);
+			validateWritebackPlan(schemaDTO, writebackPlan, null);
 			return executeWriteback(agentId, schemaDTO, writebackPlan);
 		}
 		catch (IllegalArgumentException e) {
@@ -280,8 +408,9 @@ public class PredictionWritebackService {
 	 * 校验回写计划。
 	 * @param schemaDTO 当前表结构
 	 * @param writebackPlan 回写计划
+	 * @param userQuery 用户原始问题
 	 */
-	private void validateWritebackPlan(SchemaDTO schemaDTO, PredictionWritebackPlan writebackPlan) {
+	private void validateWritebackPlan(SchemaDTO schemaDTO, PredictionWritebackPlan writebackPlan, String userQuery) {
 		if (writebackPlan == null) {
 			throw new IllegalArgumentException("回写计划为空");
 		}
@@ -300,10 +429,6 @@ public class PredictionWritebackService {
 		if (CollectionUtils.isEmpty(writebackPlan.getRows())) {
 			throw new IllegalArgumentException("回写计划没有可执行的回写数据");
 		}
-		if (writebackPlan.getRows().size() > MAX_WRITEBACK_ROW_COUNT) {
-			throw new IllegalArgumentException("单次回写行数超过限制：" + MAX_WRITEBACK_ROW_COUNT);
-		}
-
 		TableDTO targetTable = findTargetTable(schemaDTO, writebackPlan.getTableName());
 		validateIdentifier(writebackPlan.getTableName(), "目标表名");
 		validateIdentifier(writebackPlan.getTargetColumn(), "目标字段");
@@ -319,16 +444,20 @@ public class PredictionWritebackService {
 
 		Set<String> primaryKeys = targetTable.getPrimaryKeys() == null ? Set.of()
 				: targetTable.getPrimaryKeys().stream().map(key -> key.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
-		if (primaryKeys.isEmpty()) {
-			throw new IllegalArgumentException("目标表缺少主键信息，禁止执行自动回写");
-		}
-
 		Set<String> matchColumns = writebackPlan.getMatchColumns()
 			.stream()
 			.map(column -> column.toLowerCase(Locale.ROOT))
 			.collect(Collectors.toSet());
-		if (!matchColumns.containsAll(primaryKeys)) {
-			throw new IllegalArgumentException("匹配列必须完整包含目标表主键：" + targetTable.getPrimaryKeys());
+		Set<String> requiredMatchColumns = primaryKeys;
+		if (primaryKeys.isEmpty()) {
+			requiredMatchColumns = extractDeclaredMatchColumns(userQuery);
+			if (requiredMatchColumns.isEmpty()) {
+				throw new IllegalArgumentException("目标表缺少主键信息，且用户未显式指定匹配列，禁止执行自动回写");
+			}
+			log.info("目标表{}未声明数据库主键，按用户显式指定匹配列{}执行回写校验", targetTable.getName(), requiredMatchColumns);
+		}
+		if (!matchColumns.containsAll(requiredMatchColumns)) {
+			throw new IllegalArgumentException("匹配列必须完整包含要求的定位列：" + requiredMatchColumns);
 		}
 		if (matchColumns.contains(writebackPlan.getTargetColumn().toLowerCase(Locale.ROOT))) {
 			throw new IllegalArgumentException("目标字段不能同时作为匹配列");
@@ -375,25 +504,18 @@ public class PredictionWritebackService {
 				PreparedStatement preparedStatement = connection.prepareStatement(updateSql)) {
 			prepareSchema(connection, dbConfig, activeDatasource.getDatasource().getType());
 
-			for (PredictionWritebackPlan.Row row : writebackPlan.getRows()) {
-				try {
-					fillPreparedStatement(preparedStatement, writebackPlan, row);
-					int updatedRows = preparedStatement.executeUpdate();
-					if (updatedRows > 0) {
-						successCount++;
-					}
-					else {
-						failedCount++;
-					}
-				}
-				catch (Exception e) {
-					failedCount++;
-					log.error("单行预测结果回写失败，智能体ID={}，表={}，匹配值={}", agentId, writebackPlan.getTableName(),
-							row.getMatchValues(), e);
-				}
-				finally {
-					preparedStatement.clearParameters();
-				}
+			int batchCount = (totalRows + WRITEBACK_BATCH_SIZE - 1) / WRITEBACK_BATCH_SIZE;
+			for (int batchIndex = 0; batchIndex < batchCount; batchIndex++) {
+				int fromIndex = batchIndex * WRITEBACK_BATCH_SIZE;
+				int toIndex = Math.min(fromIndex + WRITEBACK_BATCH_SIZE, totalRows);
+				List<PredictionWritebackPlan.Row> currentBatchRows = writebackPlan.getRows().subList(fromIndex, toIndex);
+				log.info("开始执行预测结果分批回写，智能体ID={}，表={}，批次={}/{}，行数={}", agentId, writebackPlan.getTableName(),
+						batchIndex + 1, batchCount, currentBatchRows.size());
+
+				BatchWritebackSummary batchSummary = executeWritebackBatch(agentId, writebackPlan, preparedStatement,
+						currentBatchRows);
+				successCount += batchSummary.getSuccessCount();
+				failedCount += batchSummary.getFailedCount();
 			}
 		}
 
@@ -421,6 +543,46 @@ public class PredictionWritebackService {
 	}
 
 	/**
+	 * 执行单个回写批次。
+	 * @param agentId 智能体ID
+	 * @param writebackPlan 回写计划
+	 * @param preparedStatement 预编译语句
+	 * @param rows 当前批次回写行
+	 * @return 批次执行结果
+	 */
+	private BatchWritebackSummary executeWritebackBatch(Long agentId, PredictionWritebackPlan writebackPlan,
+			PreparedStatement preparedStatement, List<PredictionWritebackPlan.Row> rows) {
+		int successCount = 0;
+		int failedCount = 0;
+		for (PredictionWritebackPlan.Row row : rows) {
+			try {
+				fillPreparedStatement(preparedStatement, writebackPlan, row);
+				int updatedRows = preparedStatement.executeUpdate();
+				if (updatedRows > 0) {
+					successCount++;
+				}
+				else {
+					failedCount++;
+				}
+			}
+			catch (Exception e) {
+				failedCount++;
+				log.error("单行预测结果回写失败，智能体ID={}，表={}，匹配值={}", agentId, writebackPlan.getTableName(),
+						row.getMatchValues(), e);
+			}
+			finally {
+				try {
+					preparedStatement.clearParameters();
+				}
+				catch (Exception e) {
+					log.error("清理预测结果回写参数失败，智能体ID={}，表={}", agentId, writebackPlan.getTableName(), e);
+				}
+			}
+		}
+		return new BatchWritebackSummary(successCount, failedCount);
+	}
+
+	/**
 	 * 按顺序填充 PreparedStatement。
 	 * @param preparedStatement 预编译语句
 	 * @param writebackPlan 回写计划
@@ -433,6 +595,31 @@ public class PredictionWritebackService {
 		preparedStatement.setObject(parameterIndex++, row.getTargetValue());
 		for (String matchColumn : writebackPlan.getMatchColumns()) {
 			preparedStatement.setObject(parameterIndex++, row.getMatchValues().get(matchColumn));
+		}
+	}
+
+	/**
+	 * 分批回写结果汇总。
+	 * @param successCount 成功行数
+	 * @param failedCount 失败行数
+	 */
+	private static final class BatchWritebackSummary {
+
+		private final int successCount;
+
+		private final int failedCount;
+
+		private BatchWritebackSummary(int successCount, int failedCount) {
+			this.successCount = successCount;
+			this.failedCount = failedCount;
+		}
+
+		private int getSuccessCount() {
+			return successCount;
+		}
+
+		private int getFailedCount() {
+			return failedCount;
 		}
 	}
 
@@ -526,6 +713,117 @@ public class PredictionWritebackService {
 			summaries.add("- 表名: %s, 主键: %s".formatted(tableDTO.getName(), primaryKeys));
 		}
 		return String.join("\n", summaries);
+	}
+
+	/**
+	 * 构建用户显式主键补充说明。
+	 * @param originalQuery 用户原始问题
+	 * @return 补充说明
+	 */
+	private String buildDeclaredMatchColumnPrompt(String originalQuery) {
+		Set<String> declaredMatchColumns = extractDeclaredMatchColumns(originalQuery);
+		if (CollectionUtils.isEmpty(declaredMatchColumns)) {
+			return "";
+		}
+		return "用户已显式指定用于定位原表记录的主键/匹配列：%s。若目标表未声明数据库主键，可按这些列生成 match_columns。\n"
+			.formatted(String.join(",", declaredMatchColumns));
+	}
+
+	/**
+	 * 从用户问题中提取显式声明的主键或匹配列。
+	 * @param userQuery 用户问题
+	 * @return 声明的匹配列集合
+	 */
+	private Set<String> extractDeclaredMatchColumns(String userQuery) {
+		if (StringUtils.isBlank(userQuery)) {
+			return Set.of();
+		}
+		String normalizedQuery = normalizeQuery(userQuery);
+		Set<String> declaredColumns = new LinkedHashSet<>();
+		collectDeclaredColumns(declaredColumns, DECLARED_PRIMARY_KEY_PATTERN, normalizedQuery);
+		collectDeclaredColumns(declaredColumns, DECLARED_MATCH_KEY_PATTERN, normalizedQuery);
+		return declaredColumns.stream().map(column -> column.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
+	}
+
+	/**
+	 * 统一归一化用户问题文本。
+	 * @param query 用户问题
+	 * @return 归一化后的文本
+	 */
+	private String normalizeQuery(String query) {
+		return StringUtils.defaultString(query).replace(" ", "").toLowerCase(Locale.ROOT);
+	}
+
+	/**
+	 * 提取用户显式指定的受控算法。
+	 * @param normalizedQuery 归一化后的问题文本
+	 * @return 命中的受控算法名称
+	 */
+	private String extractSupportedForecastAlgorithm(String normalizedQuery) {
+		if (StringUtils.isBlank(normalizedQuery)) {
+			return null;
+		}
+		for (ForecastAlgorithmDescriptor descriptor : SUPPORTED_FORECAST_ALGORITHMS) {
+			for (String alias : descriptor.aliases()) {
+				if (normalizedQuery.contains(alias.toLowerCase(Locale.ROOT).replace(" ", ""))) {
+					return descriptor.canonicalName();
+				}
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * 提取用户提及但当前未受控支持的算法。
+	 * @param normalizedQuery 归一化后的问题文本
+	 * @return 未受控支持的算法集合
+	 */
+	private Set<String> extractUnsupportedForecastAlgorithms(String normalizedQuery) {
+		if (StringUtils.isBlank(normalizedQuery)) {
+			return Set.of();
+		}
+		Set<String> unsupportedAlgorithms = new LinkedHashSet<>();
+		for (String algorithm : UNSUPPORTED_FORECAST_ALGORITHMS) {
+			if (normalizedQuery.contains(algorithm.toLowerCase(Locale.ROOT).replace(" ", ""))) {
+				unsupportedAlgorithms.add(algorithm.toUpperCase(Locale.ROOT));
+			}
+		}
+		return unsupportedAlgorithms;
+	}
+
+	/**
+	 * 判断用户是否显式提到间歇性需求场景。
+	 * @param normalizedQuery 归一化后的问题文本
+	 * @return 是否命中间歇性需求提示
+	 */
+	private boolean hasIntermittentDemandHint(String normalizedQuery) {
+		return StringUtils.isNotBlank(normalizedQuery) && (normalizedQuery.contains("间歇性需求")
+				|| normalizedQuery.contains("大量0值") || normalizedQuery.contains("很多0值")
+				|| normalizedQuery.contains("稀疏需求") || normalizedQuery.contains("断续需求"));
+	}
+
+	/**
+	 * 按正则收集用户显式声明的匹配列。
+	 * @param declaredColumns 结果集合
+	 * @param pattern 匹配规则
+	 * @param normalizedQuery 归一化后的问题文本
+	 */
+	private void collectDeclaredColumns(Set<String> declaredColumns, Pattern pattern, String normalizedQuery) {
+		var matcher = pattern.matcher(normalizedQuery);
+		while (matcher.find()) {
+			String columnName = matcher.group(1);
+			if (StringUtils.isNotBlank(columnName)) {
+				declaredColumns.add(columnName);
+			}
+		}
+	}
+
+	/**
+	 * 预测算法描述。
+	 * @param canonicalName 标准算法名称
+	 * @param aliases 别名列表
+	 */
+	private record ForecastAlgorithmDescriptor(String canonicalName, List<String> aliases) {
 	}
 
 }

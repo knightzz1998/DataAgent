@@ -16,6 +16,8 @@
 package com.alibaba.cloud.ai.dataagent.workflow.node;
 
 import com.alibaba.cloud.ai.dataagent.dto.schema.SchemaDTO;
+import com.alibaba.cloud.ai.dataagent.service.writeback.PredictionWritebackService;
+import com.alibaba.cloud.ai.dataagent.util.ChatResponseUtil;
 import com.alibaba.cloud.ai.graph.GraphResponse;
 import com.alibaba.cloud.ai.graph.OverAllState;
 import com.alibaba.cloud.ai.graph.action.NodeAction;
@@ -42,6 +44,8 @@ public class FeasibilityAssessmentNode implements NodeAction {
 
 	private final LlmService llmService;
 
+	private final PredictionWritebackService predictionWritebackService;
+
 	@Override
 	public Map<String, Object> apply(OverAllState state) throws Exception {
 		// 获取canonical_query
@@ -54,6 +58,20 @@ public class FeasibilityAssessmentNode implements NodeAction {
 		String evidence = StateUtil.getStringValue(state, EVIDENCE);
 
 		String multiTurn = StateUtil.getStringValue(state, MULTI_TURN_CONTEXT, "(无)");
+
+		// 步骤1：对“明确预测并回写”的请求直接放行，避免在能力边界描述上被大模型误拦截。
+		String originalInput = StateUtil.getStringValue(state, INPUT_KEY, canonicalQuery);
+		if (predictionWritebackService.shouldBypassFeasibilityAssessment(originalInput, canonicalQuery, recalledSchema)) {
+			String assessmentResult = predictionWritebackService.buildDirectAnalysisAssessmentResult(canonicalQuery);
+			log.info("检测到明确预测回写请求，直接进入数据分析流程：{}", canonicalQuery);
+			Flux<ChatResponse> directResponseFlux = Flux.just(ChatResponseUtil.createResponse("检测到明确预测回写请求，直接进入数据分析流程"));
+			Flux<GraphResponse<StreamingOutput>> directGenerator = FluxUtil.createStreamingGeneratorWithMessages(
+					this.getClass(), state, "正在进行可行性评估...", "可行性评估完成！", ignored -> {
+						log.info("Feasibility assessment result: {}", assessmentResult);
+						return Map.of(FEASIBILITY_ASSESSMENT_NODE_OUTPUT, assessmentResult);
+					}, directResponseFlux);
+			return Map.of(FEASIBILITY_ASSESSMENT_NODE_OUTPUT, directGenerator);
+		}
 
 		// 构建可行性评估提示词
 		String prompt = PromptHelper.buildFeasibilityAssessmentPrompt(canonicalQuery, recalledSchema, evidence,

@@ -95,6 +95,8 @@ npm install && npm run dev
 | [开发者指南](docs/DEVELOPER_GUIDE.md) | 开发环境搭建、详细配置手册、代码规范、扩展开发(向量库/模型) |
 | [高级功能](docs/ADVANCED_FEATURES.md) | API Key 调用、MCP 服务器配置、自定义混合检索策略、Python执行器配置 |
 | [知识配置最佳实践](docs/KNOWLEDGE_USAGE.md) | 语义模型，业务知识，智能体知识的解释和使用 |
+| [库存时间序列预测算法说明](docs/库存时间序列预测算法说明.md) | 库存预测常见算法、适用场景、DataAgent 当前支持边界、页面提问示例 |
+| [功能变更记录](docs/功能变更记录.md) | 记录每次功能变更的内容、影响范围和使用说明 |
 
 ## 🤝 加入社区 & 贡献
 

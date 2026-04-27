@@ -56,7 +56,21 @@ spring:
 
 > 关于如何关闭自动初始化，请参考 [开发者指南 - 数据库初始化配置](DEVELOPER_GUIDE.md#8-数据库初始化配置-database-initialization)。
 
-### 2.3 配置模型
+### 2.3 本地 MySQL 快速启动脚本
+
+如果你本地已经准备好 `saa_data_agent` 数据库，并且希望直接使用固定的本地 MySQL 配置启动管理端，可以执行：
+
+```bash
+./scripts/start-management-mysql-local.sh
+```
+
+该脚本会固定使用以下参数启动：
+
+- 数据库地址：`jdbc:mysql://127.0.0.1:3306/saa_data_agent`
+- 用户名：`admin`
+- 自动初始化：关闭（`DATA_AGENT_DATASOURCE_SQL_INIT=never`）
+
+### 2.4 配置模型
 
 > 如果涉及手动管理模型依赖（非默认 Starter），请参考 [开发者指南 - 扩展依赖配置](DEVELOPER_GUIDE.md#9-扩展依赖配置-dependency-extension)。
 
@@ -75,15 +89,15 @@ spring:
 3. 故障排查 如发现配置后无法调用，建议优先使用 Postman 对接您的接口地址进行测试，确认网络连通性及参数格式无误。
 
 
-### 2.4 嵌入模型批处理策略配置
+### 2.5 嵌入模型批处理策略配置
 
 > 详细配置参数请参考 [开发者指南 - 开发配置手册](DEVELOPER_GUIDE.md#⚙️-开发配置手册)。
 
-### 2.5 向量库配置
+### 2.6 向量库配置
 
 系统默认使用内存向量库，同时系统提供了对es的混合检索支持。
 
-#### 2.5.1 向量库依赖引入
+#### 2.6.1 向量库依赖引入
 
 您可以自行引入你想要的持久化向量库，只需要往ioc容器提供一个org.springframework.ai.vectorstore.VectorStore类型的bean即可。例如直接引入PGvector的starter
 

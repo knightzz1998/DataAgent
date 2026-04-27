@@ -102,6 +102,11 @@ public class PythonGenerateNode implements NodeAction {
 					""", lastCode, lastError);
 		}
 
+		// 步骤1：预测问题统一补充算法白名单与回退规则，提升指定算法场景的稳定性。
+		if (predictionWritebackService.hasPredictionIntent(originalInput, userPrompt)) {
+			userPrompt += predictionWritebackService.buildForecastAlgorithmPromptSupplement(originalInput);
+		}
+
 		// 步骤1：识别是否存在数据库回写诉求，并补充更明确的生成约束。
 		if (predictionWritebackService.hasWritebackIntent(originalInput, userPrompt)) {
 			userPrompt += predictionWritebackService.buildWritebackPromptSupplement(originalInput, schemaDTO);

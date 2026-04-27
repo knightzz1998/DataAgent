@@ -92,6 +92,9 @@ public class PlannerNode implements NodeAction {
 		// 构建用户提示
 		String userPrompt = buildUserPrompt(canonicalQuery, validationError, state);
 		String originalInput = StateUtil.getStringValue(state, INPUT_KEY, canonicalQuery);
+		if (predictionWritebackService.hasPredictionIntent(originalInput, canonicalQuery)) {
+			userPrompt += predictionWritebackService.buildForecastAlgorithmPromptSupplement(originalInput);
+		}
 		if (predictionWritebackService.hasWritebackIntent(originalInput, canonicalQuery)) {
 			userPrompt += predictionWritebackService.buildPlannerPromptSupplement(originalInput, schemaDTO);
 		}
