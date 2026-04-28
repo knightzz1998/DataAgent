@@ -1,0 +1,17 @@
+.git
+.gitignore
+.specstory
+.idea
+.vscode
+**/node_modules
+**/target
+**/dist
+**/logs
+**/checkstyle-report.xml
+uploads
+vectorstore
+h2-data
+spring-ai-alibaba-1.1.0.0
+scripts/管理端配置全量导出.sql
+docker-file/.env.demo
+docker-file/local/release-bundle

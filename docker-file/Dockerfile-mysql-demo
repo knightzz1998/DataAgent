@@ -1,0 +1,14 @@
+ARG DATA_AGENT_MYSQL_BASE_IMAGE=docker.m.daocloud.io/library/mysql:8.0.46-debian
+
+FROM ${DATA_AGENT_MYSQL_BASE_IMAGE}
+
+WORKDIR /opt/data-agent
+
+COPY data-agent-management/src/main/resources/sql/schema.sql /opt/data-agent/init/schema.sql
+COPY data-agent-management/src/main/resources/sql/data.sql /opt/data-agent/init/data.sql
+COPY docker-file/config/demo/mysql-init/stock_predict_demo.sql /opt/data-agent/init/stock_predict_demo.sql
+COPY scripts/库存预测智能体增强.sql /opt/data-agent/init/库存预测智能体增强.sql
+COPY docker-file/config/demo/mysql-init/10-init-demo.sh /docker-entrypoint-initdb.d/10-init-demo.sh
+COPY docker-file/local/mysql-init/ /opt/data-agent/local/mysql-init/
+
+RUN chmod +x /docker-entrypoint-initdb.d/*.sh

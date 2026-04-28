@@ -12,45 +12,28 @@
 #See the License for the specific language governing permissions and
 #limitations under the License.
 
-FROM eclipse-temurin:17-jdk-jammy as build
+ARG DATA_AGENT_JAVA_BUILD_IMAGE=eclipse-temurin:17-jdk-jammy
+ARG DATA_AGENT_JAVA_RUNTIME_IMAGE=eclipse-temurin:17-jdk-jammy
+
+FROM ${DATA_AGENT_JAVA_BUILD_IMAGE} as build
 
 WORKDIR /app
 
 # 安装所需的软件
 RUN apt update && apt install -y maven git
 
-# (可选)配置Maven国内镜像源，加速构建
-# RUN echo '<settings>\
-#  <mirrors>\
-#    <mirror>\
-#      <id>aliyun</id>\
-#      <url>https://maven.aliyun.com/repository/public</url>\
-#      <mirrorOf>*</mirrorOf>\
-#    </mirror>\
-#  </mirrors>\
-#  <profiles>\
-#    <profile>\
-#      <id>default</id>\
-#      <activation>\
-#        <activeByDefault>true</activeByDefault>\
-#      </activation>\
-#      <properties>\
-#        <maven.compiler.source>17</maven.compiler.source>\
-#        <maven.compiler.target>17</maven.compiler.target>\
-#      </properties>\
-#    </profile>\
-#  </profiles>\
-#</settings>' > aliyun-settings.xml
+# 配置 Docker 构建专用 Maven 镜像源，避免多仓库元数据轮询导致构建过慢
+COPY ./docker-file/config/maven/settings.xml /app/maven-settings.xml
 
 # 复制本地代码到构建容器
 COPY . /app/DataAgent
 
 # 进入项目目录并构建
 WORKDIR /app/DataAgent
-RUN mvn install -DskipTests
-#    mvn install -DskipTests -s ../aliyun-settings.xml
+RUN mvn -s /app/maven-settings.xml --batch-mode --no-transfer-progress install \
+    -Dmaven.test.skip=true -Dspotless.skip=true -Dspotless.apply.skip=true -Dcheckstyle.skip=true
 
-FROM eclipse-temurin:17-jdk-jammy
+FROM ${DATA_AGENT_JAVA_RUNTIME_IMAGE}
 
 WORKDIR /app
 

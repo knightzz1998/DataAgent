@@ -13,7 +13,10 @@
 #limitations under the License.
 
 # 构建阶段
-FROM node:20-alpine AS builder
+ARG DATA_AGENT_NODE_BASE_IMAGE=node:20-alpine
+ARG DATA_AGENT_NGINX_BASE_IMAGE=nginx:alpine
+
+FROM ${DATA_AGENT_NODE_BASE_IMAGE} AS builder
 
 WORKDIR /app
 
@@ -28,10 +31,11 @@ RUN npm run build
 
 
 # 运行阶段
-FROM nginx:alpine
+FROM ${DATA_AGENT_NGINX_BASE_IMAGE}
 
 # 复制构建结果到nginx目录
 COPY --from=builder /app/dist /usr/share/nginx/html
+COPY docker-file/config/nginx.conf /etc/nginx/nginx.conf
 
 # 暴露端口
 EXPOSE 3000

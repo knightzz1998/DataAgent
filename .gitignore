@@ -60,6 +60,10 @@ uploads/*
 vectorstore/*
 .java-version
 scripts/管理端配置全量导出.sql
+docker-file/.env.demo
+docker-file/local/mysql-init/*.sql
+!docker-file/local/mysql-init/.gitkeep
+docker-file/local/release-bundle/
 
 # spring-ai-alibaba source
 spring-ai-alibaba-1.1.0.0/
